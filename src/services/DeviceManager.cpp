@@ -857,9 +857,11 @@ int DeviceManager::filterDevice(QJsonArray &devicearray)
         QJsonObject deviceobj = iter->toObject();
         qint64 devicesize = CommonFunc::bytesToM(deviceobj.value("size").toVariant().toLongLong());
         QString devicetype = deviceobj.value("type").toString();
+        // lsblk reports Fedora's volatile zram swap as type "disk".
+        const bool isZram = deviceobj.value("path").toString().startsWith(QStringLiteral("/dev/zram"));
 
         if ((!devicetypes.contains(devicetype))// 过滤掉不在期望类型中的设备
-            || (devicesize <= 1)) {// 过滤掉于1M的设备
+            || (devicesize <= 1) || isZram) {// 过滤掉于1M的设备
             iter = devicearray.erase(iter);
             continue;
         } else {
