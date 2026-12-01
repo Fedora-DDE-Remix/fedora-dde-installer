@@ -2611,6 +2611,54 @@ Root and /home share Btrfs space unless /home is separate.
         <source>System and personal files will be encrypted. A separate swap partition is encrypted with the same passphrase. The EFI System Partition and /boot remain unencrypted so the computer can start. Enter this passphrase each time you start the installed system.</source>
         <translation>系统和个人文件将被加密。独立交换分区使用相同的加密口令。EFI 系统分区和 /boot 用于启动计算机，不加密。每次启动安装后的系统时，都需要输入此口令。</translation>
     </message>
+    <message>
+        <source>The mount point %1 is selected more than once.</source>
+        <translation>挂载点 %1 被重复选择。</translation>
+    </message>
+    <message>
+        <source>Choose exactly one root partition for the installation.</source>
+        <translation>请为本次安装选择且仅选择一个根分区。</translation>
+    </message>
+    <message>
+        <source>For an existing EFI System Partition, uncheck Format to keep it and the other systems' EFI loaders.</source>
+        <translation>对于现有 EFI 系统分区，取消勾选“格式化分区”即可保留它以及其他系统的 EFI 引导文件。</translation>
+    </message>
+    <message>
+        <source>Formatting the ESP will erase the other systems' EFI loaders. Uncheck Format to keep the shared ESP.</source>
+        <translation>格式化 ESP 会清除其他系统的 EFI 引导文件。若要保留共用 ESP，请取消勾选“格式化分区”。</translation>
+    </message>
+    <message>
+        <source>The existing EFI System Partition will be kept and reused; the other systems' EFI loaders remain.</source>
+        <translation>将保留并复用现有 EFI 系统分区，其他系统的 EFI 引导文件不会被删除。</translation>
+    </message>
+    <message>
+        <source>Please create a %1 partition, or edit an existing ESP and uncheck Format to keep it.</source>
+        <translation>请创建 %1 分区，或编辑现有 ESP 并取消勾选“格式化分区”以保留它。</translation>
+    </message>
+    <message>
+        <source>The existing EFI System Partition has only %1 MiB free; at least %2 MiB is required.</source>
+        <translation>现有 EFI 系统分区仅剩 %1 MiB 可用空间，至少需要 %2 MiB。</translation>
+    </message>
+    <message>
+        <source>An existing FAT32 ESP can be kept without formatting for multi-boot; uncheck Format when editing it. At least 100 MiB free is recommended.</source>
+        <translation>多系统安装时可以保留现有 FAT32 ESP 而不格式化；编辑该分区时取消勾选“格式化分区”即可，建议至少保留 100 MiB 可用空间。</translation>
+    </message>
+    <message>
+        <source>The /boot/efi partition must be at least %1 MiB.</source>
+        <translation>/boot/efi 分区至少需要 %1 MiB。</translation>
+    </message>
+    <message>
+        <source>A UEFI installation must not create or change a BIOS boot partition.</source>
+        <translation>UEFI 安装不得创建或修改 BIOS boot 分区。</translation>
+    </message>
+    <message>
+        <source>UEFI installation requires a GPT partition table on %1.</source>
+        <translation>UEFI 安装要求 %1 使用 GPT 分区表。</translation>
+    </message>
+    <message>
+        <source>zram provides swap by default. A linux-swap partition is optional and has no mount point. With LUKS2 it is encrypted using the same passphrase as the root filesystem. For hibernation, size the swap partition at least as large as RAM; zram cannot be used for resume.</source>
+        <translation>默认通过 zram 提供交换空间。也可以创建 linux-swap 分区，无需挂载点；启用 LUKS2 时，该分区会使用与根文件系统相同的口令加密。若要使用休眠，交换分区应至少与内存等大；zram 不能用于休眠恢复。</translation>
+    </message>
 </context>
 <context>
     <name>SelectFileWidget</name>

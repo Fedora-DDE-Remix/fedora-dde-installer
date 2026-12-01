@@ -31,12 +31,13 @@
 | FAT / KIWI 特殊目录 | ESP 单独复制且不复制 `EFI/BOOT`；`/boot/grub2`、`/etc/sysconfig`、`/usr/lib/grub` 单独保留 POSIX 元数据，避免 FAT/xattr 与严格 umask 冲突 | `fedora_payload.py` |
 | 默认磁盘布局 | Btrfs 根，建立 `root` 和 `home` 子卷，`compress=zstd:1`，同一文件系统共享容量；独立 `/boot` 为 2 GiB ext4 | C++ 规划器、`fedora_storage.py` |
 | 独立 home | 手动选择独立 `/home` 时使用该分区，不再创建同名自动子卷；不使用 rsync `--delete`，删除 Live 账户不递归删除家目录 | `fedora_storage.py`、`fedora_backend.py` |
-| 交换空间 | 自动布局不建物理 swap；要求 `zram-generator-defaults`，手动 swap 仍可用；加密安装的磁盘 swap 使用同一口令的独立 LUKS2 容器并在 initramfs 解锁；有磁盘 swap 时重建 resume UUID | 默认策略、`fedora_crypto.py`、`fedora_boot.py` |
+| 交换空间 | 自动布局不建物理 swap；要求 `zram-generator-defaults`，手动 swap 仍可用；加密安装的磁盘 swap 使用同一口令的独立 LUKS2 容器并在 initramfs 解锁；有磁盘 swap 时重建 resume UUID；休眠需要 swap 不小于内存 | 默认策略、`fedora_crypto.py`、`fedora_boot.py` |
+| 加密启动 | crypttab 使用 `luks,discard,x-initrd.attach`；加密设备 fstab 带 `x-systemd.device-timeout=0`；ESP 可显式保留用于多系统，`/boot` 不共享 | `fedora_crypto.py`、`fedora_backend.py` |
 | BIOS / GPT | x86_64 新建 GPT，预留至少 1 MiB 未格式化 `bios_grub`；保留现有 MBR 支持；helper 后检查实际 GPT 类型 GUID | C++ helper、`fedora_storage.py` |
 | 内核安装 | 设置机器 ID、entry-token、sysconfig/kernel，使用 `depmod`、`kernel-install add` 与最终 `dracut`；核验普通及 rescue BLS/内核/initramfs | `fedora_boot.py` |
 | initramfs | 在账户、键盘和区域配置之后生成；使用目标 Fedora 的 hostonly 默认配置，只排除 Live 专用 dracut 模块 | `fedora_boot.py`、`configure()` |
 | 内核参数 | 重建根 UUID、Btrfs subvol、显式 swap resume；继承必要硬件/console 参数和模块黑名单，去除 Live 启动参数 | `fedora_boot.py` |
-| UEFI | 从 Fedora RPM 拥有的路径取 shim/GRUB；使用 `gen_grub_cfgstub`；根据固件位数选择 x64/ia32/aa64 | `fedora_boot.py` |
+| UEFI | 启动链磁盘必须 GPT；分区前检查 efivars 可写；从 Fedora RPM 拥有的路径取 shim/GRUB；使用 `gen_grub_cfgstub`；根据固件位数选择 x64/ia32/aa64 | `fedora_storage.py`、`fedora_backend.py`、`fedora_boot.py` |
 | fallback | 保护其他系统的文件；新建 fallback 前记录归属与哈希，支持复制中断后重试；NVRAM 失败仅接受本次安装的完整 fallback | `fedora_boot.py` |
 | 账户 | 先移除临时 Live 账户释放 UID，再创建 wheel 用户；清除密码变更日期、锁定 root；密码只通过 stdin 传递 | `configure()` |
 | 键盘 / 字体 | 使用 payload 的 systemd 键盘映射表与 kbd 文件离线转换布局/变体，使用 langtable 选择字体 | `fedora_system.py` |

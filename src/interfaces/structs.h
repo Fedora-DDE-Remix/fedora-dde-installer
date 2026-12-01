@@ -63,6 +63,7 @@ struct SPartitionInfo
     bool isBiosBoot = false;        // GPT BIOS boot area; no filesystem or mount point
     bool isMergeVG      = false;    // 标记该分区是否创建合成VG
     bool isNeedFormat   = false;    // 标记该分区是否需要格式化
+    bool isMountOnly    = false;    // 保留现有分区内容，仅挂载（如多系统共用 ESP）
     bool isStartDevicePart  = false; // 标记该分区是否为启动盘设备的分区
     bool isCanCrypt        = false;    // 标记该分区是否可加密
     bool isCrypt        = false;    // 标记该分区是否加密
@@ -118,6 +119,7 @@ struct SPartitionInfo
         json.insert("isBiosBoot", this->isBiosBoot);
         json.insert("isMergeVG", this->isMergeVG);
         json.insert("isNeedFormat", this->isNeedFormat);
+        json.insert("isMountOnly", this->isMountOnly);
         json.insert("isStartDevicePart", this->isStartDevicePart);
         json.insert("isCanCrypt", this->isCanCrypt);
         json.insert("isCrypt", this->isCrypt);

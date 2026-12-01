@@ -314,6 +314,17 @@ int main(int argc, char **argv)
         require(senior->setRootEncryption(false, error) && senior->checkPartition(error),
                 "Disabling encryption preserves existing separate-data layouts: " + error);
     }
+    auto mountOnlyHome = root;
+    mountOnlyHome.id = "mount-only-home";
+    mountOnlyHome.mountPoint = "/home";
+    mountOnlyHome.filesystem = "ext4";
+    mountOnlyHome.isNeedFormat = false;
+    mountOnlyHome.isMountOnly = true;
+    auto mixedMountOnlyHome = encryptedLayout;
+    mixedMountOnlyHome.append(mountOnlyHome);
+    operations->setDeviceInfo({{biosDisk, mixedMountOnlyHome}});
+    require(!senior->checkPartition(error) && error.contains("/home"),
+            "An explicitly kept /home must still be rejected with encryption");
     auto mixedSwap = encryptedLayout;
     mixedSwap.append(swap);
     operations->setDeviceInfo({{biosDisk, mixedSwap}});
@@ -503,6 +514,7 @@ int main(int argc, char **argv)
     manualEfi.filesystem = "vfat";
     manualEfi.isEFIPartition = true;
     manualEfi.isNeedFormat = false;
+    manualEfi.isMountOnly = true;
     auto manualBoot = freeSpace(manualDisk);
     manualBoot.id = "manual-boot";
     manualBoot.usage = ESpaceUsage::USE;
@@ -522,6 +534,33 @@ int main(int argc, char **argv)
                                {otherDisk, {untouchedHome}}});
     require(senior->checkPartition(error),
             "An untouched /home outside the reviewed plan must not block encryption: " + error);
+    auto unselectedEfi = manualEfi;
+    unselectedEfi.isMountOnly = false;
+    operations->setDeviceInfo({{manualDisk, {unselectedEfi, manualBoot, manualRoot}},
+                               {otherDisk, {untouchedHome}}});
+    require(!senior->checkPartition(error) && error.contains("/boot/efi"),
+            "An ESP that is present but not kept/mounted must not count as the installation ESP");
+    auto uefiMbrDisk = manualDisk;
+    uefiMbrDisk.type = EDisklabelType::MsDos;
+    operations->setDeviceInfo({{uefiMbrDisk, {manualEfi, manualBoot, manualRoot}},
+                               {otherDisk, {untouchedHome}}});
+    require(!senior->checkPartition(error) && error.contains("GPT"),
+            "UEFI installation must reject an MBR partition table");
+    auto plainRoot = manualRoot;
+    plainRoot.isCrypt = false;
+    auto dataDisk = testDevice(512);
+    dataDisk.device = "/dev/installer-data";
+    dataDisk.name = "Data disk";
+    auto dataHome = freeSpace(dataDisk);
+    dataHome.id = "data-home";
+    dataHome.usage = ESpaceUsage::USE;
+    dataHome.mountPoint = "/home";
+    dataHome.filesystem = "ext4";
+    dataHome.isNeedFormat = true;
+    operations->setDeviceInfo({{manualDisk, {manualEfi, manualBoot, plainRoot}},
+                               {dataDisk, {dataHome}}});
+    require(senior->checkPartition(error),
+            "A UEFI data disk may use MBR when the boot chain is on GPT: " + error);
 
     std::cout << "Partition layout and mount protocol regression checks passed\n";
 }

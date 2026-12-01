@@ -24,6 +24,7 @@ public:
 
 private:
     void updateErrTips(const QString &err);
+    void updateFormatTip();
     QStringList getFileSystemList();
     QStringList getMountPointList();
     bool canUseEFI(const SPartitionInfo &info);

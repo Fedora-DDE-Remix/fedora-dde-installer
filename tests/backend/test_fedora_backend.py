@@ -96,6 +96,15 @@ class ValidationTests(unittest.TestCase):
         ]
         self.assertEqual(backend.validate_plan(plan), ["/dev/disk"])
 
+    def test_uefi_efivars_must_be_mounted_before_partitioning(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)
+            with self.assertRaises(backend.InstallError):
+                backend.verify_efivars(True, path)
+            backend.verify_efivars(False, path)
+            with mock.patch.object(backend.os.path, "ismount", return_value=True):
+                backend.verify_efivars(True, path)
+
     def test_root_reuse_and_unsupported_storage_fail_before_partitioning(self):
         for extra in ({"operate": "edit", "isneedformat": False}, {"isneedformat": False}, {"isCryptHeader": True},
                       {"filesystem": "crypto_luks"}, {"mountPoint": "/persistent"},

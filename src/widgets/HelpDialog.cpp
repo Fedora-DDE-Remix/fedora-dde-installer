@@ -119,7 +119,10 @@ void SeniorTipDialog::setContentText()
     QString bootSize = QString::number(CommonFunc::getSettingsInt("DI_BOOT_SIZE_CONFIG") * 1.0 / 1024) + "GiB";
     QString rootSize = QString::number(CommonFunc::getSettingsInt("DI_ROOTA_SIZE_CONFIG") * 1.0 / 1024) + "GiB";
     if (CommonFunc::isUEFI()) {
-        addHelpText(::QObject::tr("/boot/efi Partition, Boot Partition"), QString(::QObject::tr("File System:%1\n").arg("vfat")) + QString(::QObject::tr("Size:At least %1\n").arg(efiSize)));
+        addHelpText(::QObject::tr("/boot/efi Partition, Boot Partition"),
+                    QString(::QObject::tr("File System:%1\n").arg("vfat"))
+                    + QString(::QObject::tr("Size:At least %1\n").arg(efiSize))
+                    + ::QObject::tr("An existing FAT32 ESP can be kept without formatting for multi-boot; uncheck Format when editing it. At least 100 MiB free is recommended."));
     } else {
         addHelpText(::QObject::tr("BIOS boot partition (GPT)"),
                     ::QObject::tr("At least 1 MiB, with no filesystem or mount point. Not needed on an existing MBR disk."));
@@ -129,7 +132,7 @@ void SeniorTipDialog::setContentText()
                 ::QObject::tr("Btrfs by default; ext4 and XFS are also supported.\nRoot and /home share Btrfs space unless /home is separate.\n")
                 + ::QObject::tr("Size: At least %1\n").arg(rootSize));
     addHelpText(::QObject::tr("Swap (optional)"),
-                ::QObject::tr("zram provides swap by default. A linux-swap partition is optional and has no mount point. With LUKS2 it is encrypted using the same passphrase as the root filesystem."));
+                ::QObject::tr("zram provides swap by default. A linux-swap partition is optional and has no mount point. With LUKS2 it is encrypted using the same passphrase as the root filesystem. For hibernation, size the swap partition at least as large as RAM; zram cannot be used for resume."));
     addHelpText(::QObject::tr("System encryption (LUKS2)"),
                 ::QObject::tr("Root and /home are encrypted; a separate swap partition uses the same passphrase. /boot and the EFI System Partition remain unencrypted. A passphrase is required at every start.")
                 + "\n" + ::QObject::tr("Reserve an additional 32 MiB for LUKS2 metadata in the root partition, and in an encrypted swap partition."));

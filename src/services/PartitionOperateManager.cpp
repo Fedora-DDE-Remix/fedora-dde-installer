@@ -346,15 +346,19 @@ void PartitionOperateManager::editPartConf(const SPartitionInfo &in, const QList
 {
     if (in.partitionType != EPartitionType::PartitionTypeExtension) {
         for (SPartitionInfo it : infos) {
-            if (it == in && ((in.mountPoint != it.mountPoint) || (in.filesystem != it.filesystem)
-                             || (in.isCrypt != it.isCrypt) || (in.isNeedFormat != it.isNeedFormat))) {
+            const bool changed = (in.mountPoint != it.mountPoint) || (in.filesystem != it.filesystem)
+                    || (in.isCrypt != it.isCrypt) || (in.isNeedFormat != it.isNeedFormat)
+                    || (in.isMountOnly != it.isMountOnly);
+            if (it == in && (it.isMountOnly || changed)) {
+                // An existing ESP kept without formatting must still be an
+                // "edit" operation so the helper mounts it for the bootloader.
                 QJsonObject json = getOperateJsonObject(gEditOption, it);
                 jsons.append(json);
                 this->setOperateInfo(gEditOption, it);
-            } else if ((it == in) && (in.mountPoint == it.mountPoint) && (in.filesystem == it.filesystem)
-                       && (in.isCrypt == it.isCrypt) && (in.isNeedFormat == it.isNeedFormat)) {
-                QJsonObject json = getOperateJsonObject(gNormalOption, it);
-                jsons.append(json);
+            } else if (it == in) {
+                // Untouched partitions are intentionally absent from the
+                // destructive plan. They are neither mounted nor reformatted.
+                continue;
             }
         }
     }
@@ -607,6 +611,7 @@ QJsonObject PartitionOperateManager::getOperateJsonObject(const QString &oper, c
     json.insert("deviceSize", in.deviceSize);
     json.insert("path", in.path);
     json.insert("isneedformat", in.isNeedFormat);
+    json.insert("isMountOnly", in.isMountOnly);
     json.insert("isBiosBoot", in.isBiosBoot);
     json.insert("isCrypt", in.isCrypt);
     json.insert("isCryptHeader", in.isCryptHeader);

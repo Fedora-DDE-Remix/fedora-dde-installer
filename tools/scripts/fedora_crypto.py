@@ -33,7 +33,8 @@ REQUIRED_SEALS = (getattr(fcntl, "F_SEAL_SEAL", 1) | getattr(fcntl, "F_SEAL_SHRI
 # 512-byte sectors even on disks with 4096-byte logical sectors.
 LUKS_HEADER_BYTES = 32 * 1024 * 1024
 LUKS_OFFSET_SECTORS = LUKS_HEADER_BYTES // 512
-CRYPT_OPTIONS = "luks,x-initrd.attach"
+CRYPT_OPTIONS = "luks,discard,x-initrd.attach"
+LUKS2_MIN_MEMORY_BYTES = 128 * 1024 * 1024
 # systemd 262 installs the public executable in /usr/bin and retains the
 # libexec path as a compatibility symlink. Older Fedora payloads use libexec.
 SYSTEMD_CRYPTSETUP_PATHS = ("usr/bin/systemd-cryptsetup", "usr/lib/systemd/systemd-cryptsetup")
@@ -126,6 +127,20 @@ def read_passphrase(environ: dict | None = None) -> str:
         raise InstallError("The private encryption passphrase channel is unavailable or invalid.") from error
 
 
+def verify_luks2_memory() -> None:
+    """Warn when the Live session is too small for Argon2id LUKS2 defaults."""
+    try:
+        for line in Path("/proc/meminfo").read_text().splitlines():
+            if line.startswith("MemAvailable:"):
+                available = int(line.split()[1]) * 1024
+                if available < LUKS2_MIN_MEMORY_BYTES:
+                    print("Warning: less than 128 MiB is available for LUKS2; "
+                          "cryptsetup may fail.", flush=True)
+                return
+    except (OSError, ValueError):
+        return
+
+
 def verify_requirements(backend, source: Path, plan: list[dict], source_state: dict) -> None:
     from fedora_profile import selinux_disabled
     from fedora_system import target_path, verify_selinux_config
@@ -133,6 +148,7 @@ def verify_requirements(backend, source: Path, plan: list[dict], source_state: d
     root = encrypted_root(plan)
     if root is None:
         return
+    verify_luks2_memory()
     require(not selinux_disabled(source_state), "Encrypted installation requires Fedora SELinux Enforcing.")
     verify_selinux_config(source, "enforcing")
 

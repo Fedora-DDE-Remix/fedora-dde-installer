@@ -95,6 +95,35 @@ class StorageTests(unittest.TestCase):
         plan[0].update(operate="normal", diskType="msdos")
         self.assertEqual(storage.validate_layout(self.backend, plan, ["/dev/disk"], False), {"/dev/disk": "msdos"})
 
+    def test_uefi_requires_a_gpt_partition_table(self):
+        plan = [
+            {"type": "disk", "operate": "edit", "device": "/dev/disk", "diskType": "msdos"},
+            {"type": "partition", "operate": "edit", "device": "/dev/disk",
+             "filesystem": "vfat", "mountPoint": "/boot/efi"},
+            {"type": "partition", "operate": "new", "device": "/dev/disk",
+             "filesystem": "ext4", "mountPoint": "/boot", "isneedformat": True},
+            {"type": "partition", "operate": "new", "device": "/dev/disk",
+             "filesystem": "ext4", "mountPoint": "/", "isneedformat": True},
+        ]
+        with self.assertRaisesRegex(backend.InstallError, "GPT"):
+            storage.validate_layout(self.backend, plan, ["/dev/disk"], True)
+
+    def test_uefi_boot_chain_requires_gpt_but_data_disk_may_use_mbr(self):
+        plan = [
+            {"type": "disk", "operate": "new", "device": "/dev/disk", "diskType": "gpt"},
+            {"type": "partition", "operate": "edit", "device": "/dev/disk",
+             "filesystem": "vfat", "mountPoint": "/boot/efi"},
+            {"type": "partition", "operate": "new", "device": "/dev/disk",
+             "filesystem": "ext4", "mountPoint": "/boot", "isneedformat": True},
+            {"type": "partition", "operate": "new", "device": "/dev/disk",
+             "filesystem": "ext4", "mountPoint": "/", "isneedformat": True},
+            {"type": "disk", "operate": "new", "device": "/dev/data", "diskType": "msdos"},
+            {"type": "partition", "operate": "new", "device": "/dev/data",
+             "filesystem": "ext4", "mountPoint": "/home", "isneedformat": True},
+        ]
+        self.assertEqual(storage.validate_layout(self.backend, plan, ["/dev/disk", "/dev/data"], True),
+                         {"/dev/disk": "gpt", "/dev/data": "msdos"})
+
     def test_uefi_preserves_untouched_bios_area_but_cannot_create_one(self):
         plan = self.plan()
         plan.append({"type": "partition", "operate": "edit", "device": "/dev/disk",
@@ -103,6 +132,12 @@ class StorageTests(unittest.TestCase):
             storage.validate_layout(self.backend, plan, ["/dev/disk"], True)
         plan[-2]["operate"] = "normal"
         self.assertEqual(storage.validate_layout(self.backend, plan, ["/dev/disk"], True), {"/dev/disk": "gpt"})
+
+    def test_selected_disk_tree_must_not_contain_mounted_partitions(self):
+        storage.verify_partitions_unmounted(self.backend, ["/dev/disk"])
+        self.runner.bios_area["mountpoints"] = ["/mnt/old-system"]
+        with self.assertRaisesRegex(backend.InstallError, "currently in use"):
+            storage.verify_partitions_unmounted(self.backend, ["/dev/disk"])
 
     def test_helper_result_must_have_actual_bios_guid_without_filesystem(self):
         storage.verify_bios_area(self.backend)

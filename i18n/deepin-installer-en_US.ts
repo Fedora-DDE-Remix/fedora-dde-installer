@@ -2513,6 +2513,54 @@ Root and /home share Btrfs space unless /home is separate.
         <source>System and personal files will be encrypted. A separate swap partition is encrypted with the same passphrase. The EFI System Partition and /boot remain unencrypted so the computer can start. Enter this passphrase each time you start the installed system.</source>
         <translation>System and personal files will be encrypted. A separate swap partition is encrypted with the same passphrase. The EFI System Partition and /boot remain unencrypted so the computer can start. Enter this passphrase each time you start the installed system.</translation>
     </message>
+    <message>
+        <source>The mount point %1 is selected more than once.</source>
+        <translation>The mount point %1 is selected more than once.</translation>
+    </message>
+    <message>
+        <source>Choose exactly one root partition for the installation.</source>
+        <translation>Choose exactly one root partition for the installation.</translation>
+    </message>
+    <message>
+        <source>For an existing EFI System Partition, uncheck Format to keep it and the other systems' EFI loaders.</source>
+        <translation>For an existing EFI System Partition, uncheck Format to keep it and the other systems' EFI loaders.</translation>
+    </message>
+    <message>
+        <source>Formatting the ESP will erase the other systems' EFI loaders. Uncheck Format to keep the shared ESP.</source>
+        <translation>Formatting the ESP will erase the other systems' EFI loaders. Uncheck Format to keep the shared ESP.</translation>
+    </message>
+    <message>
+        <source>The existing EFI System Partition will be kept and reused; the other systems' EFI loaders remain.</source>
+        <translation>The existing EFI System Partition will be kept and reused; the other systems' EFI loaders remain.</translation>
+    </message>
+    <message>
+        <source>Please create a %1 partition, or edit an existing ESP and uncheck Format to keep it.</source>
+        <translation>Please create a %1 partition, or edit an existing ESP and uncheck Format to keep it.</translation>
+    </message>
+    <message>
+        <source>The existing EFI System Partition has only %1 MiB free; at least %2 MiB is required.</source>
+        <translation>The existing EFI System Partition has only %1 MiB free; at least %2 MiB is required.</translation>
+    </message>
+    <message>
+        <source>An existing FAT32 ESP can be kept without formatting for multi-boot; uncheck Format when editing it. At least 100 MiB free is recommended.</source>
+        <translation>An existing FAT32 ESP can be kept without formatting for multi-boot; uncheck Format when editing it. At least 100 MiB free is recommended.</translation>
+    </message>
+    <message>
+        <source>The /boot/efi partition must be at least %1 MiB.</source>
+        <translation>The /boot/efi partition must be at least %1 MiB.</translation>
+    </message>
+    <message>
+        <source>A UEFI installation must not create or change a BIOS boot partition.</source>
+        <translation>A UEFI installation must not create or change a BIOS boot partition.</translation>
+    </message>
+    <message>
+        <source>UEFI installation requires a GPT partition table on %1.</source>
+        <translation>UEFI installation requires a GPT partition table on %1.</translation>
+    </message>
+    <message>
+        <source>zram provides swap by default. A linux-swap partition is optional and has no mount point. With LUKS2 it is encrypted using the same passphrase as the root filesystem. For hibernation, size the swap partition at least as large as RAM; zram cannot be used for resume.</source>
+        <translation>zram provides swap by default. A linux-swap partition is optional and has no mount point. With LUKS2 it is encrypted using the same passphrase as the root filesystem. For hibernation, size the swap partition at least as large as RAM; zram cannot be used for resume.</translation>
+    </message>
 </context>
 <context>
     <name>SelectFileWidget</name>

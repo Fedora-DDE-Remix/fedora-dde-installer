@@ -209,6 +209,13 @@ class CryptoTests(unittest.TestCase):
             with self.assertRaises(backend.InstallError):
                 backend.validate_plan(altered)
 
+    def test_encrypted_layout_can_keep_an_existing_esp_without_formatting(self):
+        multiboot = plan()
+        multiboot[2]["isMountOnly"] = True
+        multiboot[2]["isneedformat"] = False
+        self.assertEqual(backend.validate_plan(multiboot), ["/dev/disk"])
+        self.assertIsNotNone(crypto.encrypted_root(multiboot))
+
     def test_plaintext_manual_layouts_and_untouched_encrypted_partitions_still_work(self):
         unencrypted = plan(extra={"mountPoint": "/home", "isneedformat": False})
         unencrypted[0]["isCrypt"] = False
@@ -348,7 +355,7 @@ class CryptoTests(unittest.TestCase):
         self.assertEqual(home["device"], record["mapper"])
         self.assertEqual(home["options"], "subvol=home,compress=zstd:1")
         self.assertEqual((self.target / "etc/crypttab").read_text(),
-                         f"luks-{LUKS_UUID} UUID={LUKS_UUID} none luks,x-initrd.attach\n")
+                         f"luks-{LUKS_UUID} UUID={LUKS_UUID} none luks,discard,x-initrd.attach\n")
         self.assertNotIn(TEST_SECRET, (self.target / "etc/crypttab").read_text())
         self.assertEqual(stat.S_IMODE((self.target / "etc/crypttab").stat().st_mode), 0o600)
 
@@ -369,10 +376,10 @@ class CryptoTests(unittest.TestCase):
         self.backend.write_fstab()
         crypttab = (self.target / "etc/crypttab").read_text()
         self.assertEqual(crypttab,
-                         f"luks-{LUKS_UUID} UUID={LUKS_UUID} none luks,x-initrd.attach\n"
-                         f"luks-{swap_id} UUID={swap_id} none luks,x-initrd.attach\n")
+                         f"luks-{LUKS_UUID} UUID={LUKS_UUID} none luks,discard,x-initrd.attach\n"
+                         f"luks-{swap_id} UUID={swap_id} none luks,discard,x-initrd.attach\n")
         self.assertEqual(self.backend.state["encrypted_swap"]["filesystem_uuid"], "aaaa-bbbb")
-        self.assertIn("\tnone\tswap\tdefaults\t0 0\n", (self.target / "etc/fstab").read_text())
+        self.assertIn("\tnone\tswap\tdefaults,x-systemd.device-timeout=0\t0 0\n", (self.target / "etc/fstab").read_text())
 
     def test_finalizing_retry_can_close_mapper_after_root_is_already_unmounted(self):
         mappings = self.create("ext4")

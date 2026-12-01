@@ -38,7 +38,7 @@
 | 交换空间 | 默认使用 Fedora 的 zram，不自动划分磁盘 swap；支持手动指定 swap |
 | 分区模式 | 全盘安装、普通手工分区、空闲空间安装 |
 | `/boot` | **必须有独立的 ext4 分区，且新建或显式选择格式化**；默认大小 2 GiB |
-| UEFI | `/boot/efi` 使用 FAT32 EFI 系统分区，可复用现有 ESP；使用 Fedora 软件包中的 shim/GRUB 文件 |
+| UEFI | 启动链所在磁盘必须使用 GPT；`/boot/efi` 使用 FAT32 EFI 系统分区，可显式保留并复用现有 ESP；使用 Fedora 软件包中的 shim/GRUB 文件；分区前检查 efivars 可写 |
 | BIOS | 仅 x86_64、单磁盘；新建 GPT + 1 MiB `bios_grub`，也可安装到现有 MBR 布局 |
 | 最小安装容量 | 默认整盘初筛 14 GiB、根分区 12 GiB；还按本次 payload 的实际占用和各分区余量检查，小盘是否可安装以实际测量为准 |
 | 加密安装 | 可选 LUKS2；容器内支持 Btrfs、ext4、XFS，ESP 和独立 `/boot` 保持明文；默认 Btrfs 的 root、home 子卷共用加密容器；独立 swap 使用同一口令的另一个 LUKS2 容器 |
@@ -66,9 +66,15 @@ ISO 虚拟机验证的目标容量，并不是对所有未来镜像大小的固�
 Btrfs 的 `root` 和 `home` 子卷都在同一 LUKS2 容器中；ext4/XFS 的 home 是根内目录。
 可以额外建立一个磁盘 swap 分区；启用加密时它会使用与根分区相同的口令创建第二个
 LUKS2 容器，并在 initramfs 中与根分区一起解锁。默认 zram 仍会保留，磁盘 swap 只是
-额外的低优先级交换空间。独立 `/home`、`/var` 等其他数据挂载点仍不在本版加密支持
-范围内，以免把个人数据放到未加密分区。已有 LUKS 容器解锁复用、隐藏或分离头、
-多 swap 容器、LVM 和恢复密钥导出不属于本版支持范围。
+额外的低优先级交换空间；若要使用休眠，swap 应至少与内存等大。独立 `/home`、`/var`
+等其他数据挂载点仍不在本版加密支持范围内，以免把个人数据放到未加密分区。
+已有 LUKS 容器解锁复用、隐藏或分离头、多 swap 容器、LVM 和恢复密钥导出不属于本版
+支持范围。
+
+加密设备的 `/etc/crypttab` 使用 `luks,discard,x-initrd.attach`；对应 fstab 条目带
+`x-systemd.device-timeout=0`，避免 LUKS 设备较慢时阻塞启动。多系统安装可以显式
+保留现有 ESP 而不格式化；编辑 ESP 时取消“格式化分区”即进入保留模式，其他系统的
+EFI 引导文件不会被删除。`/boot` 仍必须由本系统独立创建并格式化，不支持跨系统共享。
 
 后端为每个 LUKS2 头预留 32 MiB，并按容器内有效容量检查原有 12 GiB 根分区下限和
 payload 余量。安装使用 Argon2id 口令槽，生成基于 UUID 的 `/etc/crypttab` 与

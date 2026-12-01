@@ -1,6 +1,6 @@
 Name:           fedora-dde-installer
 Version:        0.3.0
-Release:        0.8%{?dist}
+Release:        0.9%{?dist}
 Summary:        Fedora Remix DDE graphical Live installer
 License:        GPL-3.0-or-later
 URL:            https://github.com/Fedora-DDE-Remix/fedora-dde-installer
@@ -125,6 +125,14 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/%{name}.desktop
 %{_unitdir}/%{name}.service
 
 %changelog
+* Tue Dec 01 2026 Fedora Remix DDE contributors - 0.3.0-0.9
+- Validate the resulting mount table and keep an existing ESP without
+  formatting for multi-boot installations.
+- Enforce UEFI GPT, check efivars before partitioning, and reject busy
+  selected disks.
+- Use Fedora's LUKS discard/timeout options and keep encrypted swap and
+  hibernation sizing explicit.
+
 * Tue Dec 01 2026 Fedora Remix DDE contributors - 0.3.0-0.8
 - Encrypt an optional disk swap partition with the same LUKS2 passphrase.
 - Keep the encryption explanation visible on small displays and name the

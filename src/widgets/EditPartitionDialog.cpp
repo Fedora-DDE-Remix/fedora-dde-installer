@@ -16,21 +16,26 @@ EditPartitionDialog::EditPartitionDialog(const SPartitionInfo &info, QWidget *pa
     QWidget *pInnerWidget = new QWidget(this);
     m_tipsLabel = new DLabel(this);
     m_tipsLabel->setAlignment(Qt::AlignCenter);
-    m_tipsLabel->setFixedSize(420, 40);
+    m_tipsLabel->setFixedWidth(420);
+    m_tipsLabel->setMinimumHeight(40);
     m_tipsLabel->setWordWrap(true);
 
+    const bool existingEsp = !info.path.isEmpty() && info.mountPoint == "/boot/efi";
     m_formatPartition = new DCheckBox(::QObject::tr("Format the partition"));
-    m_formatPartition->setChecked(!info.isBiosBoot);
+    // Keeping an existing ESP is the multi-boot-safe default. Check Format
+    // explicitly when the user wants to erase the other systems' EFI loaders.
+    m_formatPartition->setChecked(!info.isBiosBoot && !existingEsp);
     // path 为空说明是新建的分区，需要强制格式化
     m_formatPartition->setEnabled(!info.isBiosBoot && !m_editPartitionInfo.path.isEmpty());
     if (gNeedFormatMountPoints.contains(m_editPartitionInfo.mountPoint)) {
         m_formatPartition->setEnabled(false);
     }
+    m_formatPartition->setToolTip(::QObject::tr("For an existing EFI System Partition, uncheck Format to keep it and the other systems' EFI loaders."));
     //m_formatPartition->setCheckState(info.isNeedFormat ? Qt::CheckState::Checked : Qt::CheckState::Unchecked);
     m_formattedTips = ::QObject::tr("This partition will be formatted. Make sure you have backed up all data.");
-    updateErrTips(m_formatPartition->checkState() == Qt::CheckState::Checked ? m_formattedTips : "");
+    updateFormatTip();
     connect(m_formatPartition, &DCheckBox::clicked, this, [=] {
-        updateErrTips(m_formatPartition->checkState() == Qt::CheckState::Checked ? m_formattedTips : "");
+        updateFormatTip();
     });
     QHBoxLayout *formatPartitionHLayout = new QHBoxLayout;
     formatPartitionHLayout->addStretch();
@@ -57,8 +62,7 @@ EditPartitionDialog::EditPartitionDialog(const SPartitionInfo &info, QWidget *pa
         m_formatPartition->setChecked(info.filesystem != text);
         m_formatPartition->setEnabled(info.filesystem == text);
         m_editPartitionInfo.filesystem = text;
-        m_tipsLabel->setText(QString());
-        updateErrTips(m_formatPartition->checkState() == Qt::CheckState::Checked ? m_formattedTips : "");
+        updateFormatTip();
     });
 
     QHBoxLayout *pFileSystemLayout = new QHBoxLayout;
@@ -88,7 +92,7 @@ EditPartitionDialog::EditPartitionDialog(const SPartitionInfo &info, QWidget *pa
             m_formatPartition->setChecked(false);
         }
         m_editPartitionInfo.filesystem = m_fileSystemCmb->currentText();
-        updateErrTips(m_formatPartition->checkState() == Qt::CheckState::Checked ? m_formattedTips : "");
+        updateFormatTip();
     });
 
     QHBoxLayout *pTypeLayout = new QHBoxLayout;
@@ -127,6 +131,9 @@ EditPartitionDialog::EditPartitionDialog(const SPartitionInfo &info, QWidget *pa
     connect(m_okBtn, &QAbstractButton::clicked, this, [=]{
         QString err = QString();
         m_editPartitionInfo.isNeedFormat = m_formatPartition->isChecked();
+        m_editPartitionInfo.isMountOnly = !m_editPartitionInfo.isNeedFormat
+                && !m_editPartitionInfo.path.isEmpty()
+                && !m_editPartitionInfo.mountPoint.isEmpty();
         if (!PartitionSeniorManager::instance()->checkDialogNextEnable(m_editPartitionInfo, err)) {
             updateErrTips(err);
             return;
@@ -162,6 +169,21 @@ void EditPartitionDialog::updateErrTips(const QString &err)
     m_tipsLabel->setText(err);
 }
 
+void EditPartitionDialog::updateFormatTip()
+{
+    if (m_formatPartition->isChecked()) {
+        if (m_editPartitionInfo.mountPoint == "/boot/efi" && !m_editPartitionInfo.path.isEmpty()) {
+            updateErrTips(::QObject::tr("Formatting the ESP will erase the other systems' EFI loaders. Uncheck Format to keep the shared ESP."));
+        } else {
+            updateErrTips(m_formattedTips);
+        }
+    } else if (m_editPartitionInfo.mountPoint == "/boot/efi" && !m_editPartitionInfo.path.isEmpty()) {
+        updateErrTips(::QObject::tr("The existing EFI System Partition will be kept and reused; the other systems' EFI loaders remain."));
+    } else {
+        updateErrTips(QString());
+    }
+}
+
 QStringList EditPartitionDialog::getFileSystemList()
 {
     // Reusing a BIOS embedding area never offers mkfs. Delete and recreate
@@ -193,12 +215,17 @@ QStringList EditPartitionDialog::getMountPointList()
 
 bool EditPartitionDialog::canUseEFI(const SPartitionInfo &info)
 {
-    if (info.isEFIPartition) {
+    if (info.isEFIPartition && info.path.isEmpty()) {
         return true;
     }
 
-    qint64 efiMinSize = CommonFunc::getSettingsInt("DI_EFI_SIZE_CONFIG");
-    qint64 efiMaxSize = qMin(info.size, (qint64)4 * 1024);
+    // New ESPs follow the Fedora default. An existing ESP may be much smaller
+    // (100-512 MiB is common) and is explicitly kept without formatting.
+    const bool existing = !info.path.isEmpty();
+    const qint64 efiMinSize = existing
+            ? CommonFunc::getSettingsInt("DI_EFI_REUSE_MIN_SIZE_CONFIG")
+            : CommonFunc::getSettingsInt("DI_EFI_SIZE_CONFIG");
+    const qint64 efiMaxSize = existing ? info.size : qMin(info.size, (qint64)4 * 1024);
     if((info.size < efiMinSize && qAbs(efiMinSize - info.size) > gPartitionDelta)
         || (info.size > efiMaxSize && qAbs(efiMaxSize - info.size) > gPartitionDelta)) {
         return false;

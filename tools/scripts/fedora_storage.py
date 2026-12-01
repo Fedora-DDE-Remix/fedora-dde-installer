@@ -28,10 +28,21 @@ def validate_layout(backend, plan: list[dict], devices: list[str], uefi: bool) -
         esps = [item for item in active if item.get("mountPoint") == "/boot/efi"]
         require(len(esps) == 1 and esps[0].get("filesystem") in {"vfat", "fat32", "efi"},
                 "UEFI installation requires one FAT32 EFI System Partition at /boot/efi.")
+        efi_size = esps[0].get("size")
+        if isinstance(efi_size, int):
+            efi_minimum = 100 if esps[0].get("path") else 600
+            require(efi_size >= efi_minimum,
+                    f"The /boot/efi partition must be at least {efi_minimum} MiB.")
         require(not any(item.get("isBiosBoot") for item in active),
                 "Do not create or change a BIOS boot partition in a UEFI installation.")
     else:
         require(len(devices) == 1, "This release supports BIOS installation to one disk at a time.")
+    # GPT is required only on the disks that carry the firmware/boot chain,
+    # not on an unrelated data disk.
+    boot_devices = {item["device"] for item in active
+                    if item.get("mountPoint") in {"/boot", "/boot/efi"}}
+    if not boot_devices:
+        boot_devices = {item["device"] for item in active if item.get("mountPoint") == "/"}
     tables = {}
     for device in devices:
         disk_entries = [item for item in plan if item.get("type") == "disk" and item.get("device") == device]
@@ -41,7 +52,11 @@ def validate_layout(backend, plan: list[dict], devices: list[str], uefi: bool) -
             label = backend.run("lsblk", "--nodeps", "--noheadings", "--output", "PTTYPE", device).stdout.strip()
         require(label in {"gpt", "dos", "msdos"}, "The installation disk needs a GPT or MBR partition table.")
         tables[device] = "msdos" if label == "dos" else label
-        if uefi or label != "gpt":
+        if uefi:
+            if device in boot_devices:
+                require(label == "gpt", f"UEFI installation requires a GPT partition table on {device}.")
+            continue
+        if label != "gpt":
             continue
         # Untouched BIOS boot areas may be reused on an existing GPT disk. A
         # recreated table needs a newly-created area in its own reviewed plan.
@@ -82,6 +97,27 @@ def verify_bios_area(backend) -> None:
     require(any(int(item.get("size") or 0) >= 1024 * 1024 and not item.get("fstype")
                 and not any(item.get("mountpoints") or []) for item in areas),
             "The partition helper did not create a usable GPT BIOS boot area. Installation stopped before bootloader writes.")
+
+
+def verify_partitions_unmounted(backend, devices: list[str]) -> None:
+    """Reject any mounted or active-swap partition on the selected disks.
+
+    The helper must never race a filesystem that the Live session still has
+    mounted. Check the complete lsblk tree, not only device nodes from the plan.
+    """
+    result = backend.run("lsblk", "--json", "--paths", "--output",
+                         "PATH,TYPE,MOUNTPOINTS", *devices)
+    data = json.loads(result.stdout)
+
+    def walk(items):
+        for item in items:
+            mounts = [mount for mount in (item.get("mountpoints") or []) if mount]
+            require(not mounts,
+                    "{} is currently in use: {}".format(item.get("path", "A selected partition"),
+                                                        ", ".join(mounts)))
+            walk(item.get("children", []))
+
+    walk(data.get("blockdevices", []))
 
 
 def mount_filesystems(backend, mappings: list[dict]) -> None:

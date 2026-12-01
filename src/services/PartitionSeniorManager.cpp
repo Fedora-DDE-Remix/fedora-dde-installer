@@ -276,6 +276,7 @@ void PartitionSeniorManager::newPartition(const SDeviceInfo &devName, const SPar
         in.label = CommonFunc::getPartitionLabel(part);
         in.isStartPoint = part.isStartPoint;
         in.isNeedFormat = part.isNeedFormat;
+        in.isMountOnly = false;
         in.isCryptHeader = part.isCryptHeader;
         in.isEFIPartition = (part.mountPoint == "/boot/efi");
         in.isBiosBoot = part.isBiosBoot;
@@ -378,6 +379,7 @@ void PartitionSeniorManager::editPartition(const SDeviceInfo &devName, SPartitio
         curOpPart.filesystem = part.filesystem;
         curOpPart.mountPoint = part.mountPoint;
         curOpPart.isNeedFormat = part.isNeedFormat;
+        curOpPart.isMountOnly = part.isMountOnly && !part.isNeedFormat && !part.mountPoint.isEmpty();
         curOpPart.label = CommonFunc::getPartitionLabel(part);
         curOpPart.path = part.path;
         curOpPart.isEFIPartition = (part.mountPoint == "/boot/efi");
@@ -458,6 +460,7 @@ SPartitionInfo PartitionSeniorManager::delPartition(const SDeviceInfo &devName, 
         merge.partUuid = "";
         merge.isBiosBoot = false;
         merge.isEFIPartition = false;
+        merge.isMountOnly = false;
 
         //处理空闲分区的合并
         QList<SPartitionInfo> opListParts = getOperatorPartitions(dev);
@@ -848,7 +851,9 @@ bool partitionIsPlanned(const SPartitionInfo &partition)
     // A formatted partition is always part of the reviewed plan. An untouched
     // partition from an older installation is emitted as "normal" and is not
     // mounted by the helper, so it must not block encryption or a disk swap.
-    if (partition.isNeedFormat)
+    // isMountOnly marks an existing partition that the user explicitly keeps
+    // and mounts without formatting (the multi-boot ESP case).
+    if (partition.isNeedFormat || partition.isMountOnly)
         return true;
     const auto available = PartitionOperateManager::instance()->getAvailableDeviceInfo();
     for (auto device = available.cbegin(); device != available.cend(); ++device) {
@@ -880,126 +885,139 @@ QString partitionName(const SPartitionInfo &partition)
 
 bool PartitionSeniorManager::checkPartition(QString &log)
 {
-    bool efi = false;
-    bool boot = false;
-    qint64 rootSize = 0;
-    int encryptedSwaps = 0;
     const bool encryptedRoot = rootEncryptionEnabled();
-    QSet<QString> selectedDevices;
     const auto devices = PartitionOperateManager::instance()->getCurrentDeviceInfo();
     const bool fullDisk = fullDiskScopeActive(devices);
+    QMap<QString, SPartitionInfo> mounts;
+    QSet<QString> biosBootDevices;
+    QSet<QString> plannedDevices;
+    int encryptedSwaps = 0;
+
+    // Build the mount table that will actually exist after installation. Only
+    // new, formatted, edited or explicitly kept partitions participate; an
+    // untouched /home from an older installation is not part of this table.
     for (auto device = devices.cbegin(); device != devices.cend(); ++device) {
-        // Full-disk modes only own the disks the user selected. An old /home or
-        // swap on an unrelated disk must not block encryption or enter the plan.
+        // Full-disk modes only own the disks the user selected.
         if (fullDisk && !device.key().isFormat)
             continue;
-        bool selected = false;
-        bool biosBoot = false;
         for (const auto &partition : device.value()) {
-            if (partition.usage == ESpaceUsage::USE && partition.isBiosBoot) {
+            if (partition.usage != ESpaceUsage::USE)
+                continue;
+            if (partition.isBiosBoot) {
                 if (!partition.filesystem.isEmpty() || !partition.mountPoint.isEmpty()
                         || partition.isNeedFormat || partition.isCrypt || partition.size < 1) {
                     log = ::QObject::tr("The BIOS boot partition must be at least 1 MiB, unformatted and without a mount point.");
                     return false;
                 }
-                biosBoot = true;
-            }
-            if (partition.usage != ESpaceUsage::USE)
+                if (CommonFunc::isUEFI() && partitionIsPlanned(partition)) {
+                    log = ::QObject::tr("A UEFI installation must not create or change a BIOS boot partition.");
+                    return false;
+                }
+                biosBootDevices.insert(device.key().device);
                 continue;
+            }
+            if (!partitionIsPlanned(partition))
+                continue;
+            plannedDevices.insert(device.key().device);
 
-            const bool planned = partitionIsPlanned(partition);
-            const bool swap = gSwapFileSystems.contains(partition.filesystem);
-            if (swap) {
-                // An untouched swap from an old installation is emitted as
-                // "normal" and is not mounted by the helper.
-                if (!planned)
-                    continue;
+            if (gSwapFileSystems.contains(partition.filesystem)) {
                 if (!partition.mountPoint.isEmpty() && partition.mountPoint != gSwapMountPoint) {
                     log = ::QObject::tr("The swap partition %1 cannot have the mount point %2.")
                             .arg(partitionName(partition), partition.mountPoint);
                     return false;
                 }
-                if (partition.isCrypt && (!partition.isNeedFormat
-                        || partition.isCryptHeader || partition.isNeedCryptHeader)) {
-                    log = ::QObject::tr("The LUKS2 swap partition %1 must be newly formatted and cannot use a detached header.")
-                            .arg(partitionName(partition));
-                    return false;
-                }
-                if (encryptedRoot && !partition.isCrypt) {
-                    log = ::QObject::tr("The swap partition %1 must be encrypted together with the root filesystem. Remove the swap partition, or turn off encryption.")
-                            .arg(partitionName(partition));
-                    return false;
-                }
-                if (!encryptedRoot && partition.isCrypt) {
+                if (encryptedRoot) {
+                    if (!partition.isCrypt) {
+                        log = ::QObject::tr("The swap partition %1 must be encrypted together with the root filesystem. Remove the swap partition, or turn off encryption.")
+                                .arg(partitionName(partition));
+                        return false;
+                    }
+                    if (!partition.isNeedFormat || partition.isCryptHeader || partition.isNeedCryptHeader) {
+                        log = ::QObject::tr("The LUKS2 swap partition %1 must be newly formatted and cannot use a detached header.")
+                                .arg(partitionName(partition));
+                        return false;
+                    }
+                    if (++encryptedSwaps > 1) {
+                        log = ::QObject::tr("Only one encrypted swap partition is supported. Keep one swap partition and remove the others.");
+                        return false;
+                    }
+                } else if (partition.isCrypt) {
                     log = ::QObject::tr("LUKS2 swap is available only when root encryption is enabled.");
-                    return false;
-                }
-                if (encryptedRoot && ++encryptedSwaps > 1) {
-                    log = ::QObject::tr("Only one encrypted swap partition is supported. Keep one swap partition and remove the others.");
                     return false;
                 }
                 continue;
             }
 
-            if (partition.mountPoint.isEmpty())
-                continue;
-            // An untouched root from another installation is not part of this
-            // plan and must not affect the new root's encryption state.
-            if (partition.mountPoint == "/" && !planned)
-                continue;
-            // Untouched data mounts are emitted as "normal" and are not mounted
-            // by the helper. Only a reused ESP may remain unformatted.
-            if (!planned && partition.mountPoint != "/boot" && partition.mountPoint != "/boot/efi")
-                continue;
-            selected = true;
-            selectedDevices.insert(device.key().device);
-            if (!partition.cryptPassword.isEmpty() || partition.mountPoint == "/persistent") {
-                log = ::QObject::tr("Choose ordinary writable partitions for Fedora Remix DDE.");
-                return false;
-            }
-            if (planned && partition.isCrypt && (partition.mountPoint != "/" || !partition.isNeedFormat
+            if (partition.isCrypt && (partition.mountPoint != "/" || !partition.isNeedFormat
                     || !QStringList{"btrfs", "ext4", "xfs"}.contains(partition.filesystem)
                     || partition.isCryptHeader || partition.isNeedCryptHeader)) {
                 log = ::QObject::tr("LUKS2 encryption requires a freshly formatted Btrfs, ext4 or XFS root partition. Boot partitions cannot be encrypted.");
                 return false;
             }
-            if (encryptedRoot && planned && !QStringList{"/", "/boot", "/boot/efi"}.contains(partition.mountPoint)) {
-                // Name the offending mount. The previous generic message made a
-                // stale /home or /var on another disk look like a bug in the
-                // three-partition encrypted layout.
-                log = ::QObject::tr("Encrypted installation cannot keep the separate data mount %1 on %2. Move it inside the encrypted root, remove it, or turn off encryption.")
-                        .arg(partition.mountPoint, partitionName(partition));
+            if (partition.mountPoint.isEmpty())
+                continue;
+            if (mounts.contains(partition.mountPoint)) {
+                log = ::QObject::tr("The mount point %1 is selected more than once.").arg(partition.mountPoint);
                 return false;
             }
-            if (partition.mountPoint == "/") {
-                if (!partition.isNeedFormat) {
-                    log = ::QObject::tr("Select formatting for the root partition.");
-                    return false;
-                }
-                rootSize = partition.size - (partition.isCrypt ? EncryptionSecret::MetadataMiB : 0);
-            }
-            if (partition.mountPoint == "/boot")
-                boot = partition.filesystem == "ext4" && partition.isNeedFormat;
-            if (partition.mountPoint == "/boot/efi" && !device.key().isStartDevice)
-                efi = partition.isEFIPartition || partition.filesystem == "vfat";
+            mounts.insert(partition.mountPoint, partition);
         }
-        if (!CommonFunc::isUEFI() && selected) {
-            if (device.key().type == EDisklabelType::GPT && !biosBoot) {
-                log = ::QObject::tr("Create an unformatted BIOS boot partition of at least 1 MiB on the GPT disk.");
+    }
+
+    // Validate the resulting mount table, not the pre-install inventory.
+    int roots = 0;
+    bool boot = false;
+    bool efi = false;
+    qint64 rootSize = 0;
+    QString rootDevice;
+    QSet<QString> bootDevices;
+    for (auto it = mounts.cbegin(); it != mounts.cend(); ++it) {
+        const QString &mount = it.key();
+        const SPartitionInfo &partition = it.value();
+        if (!partition.cryptPassword.isEmpty() || mount == "/persistent") {
+            log = ::QObject::tr("Choose ordinary writable partitions for Fedora Remix DDE.");
+            return false;
+        }
+        if (encryptedRoot && !QStringList{"/", "/boot", "/boot/efi"}.contains(mount)) {
+            log = ::QObject::tr("Encrypted installation cannot keep the separate data mount %1 on %2. Move it inside the encrypted root, remove it, or turn off encryption.")
+                    .arg(mount, partitionName(partition));
+            return false;
+        }
+        if (mount == "/") {
+            ++roots;
+            rootDevice = partition.device;
+            if (!partition.isNeedFormat) {
+                log = ::QObject::tr("Select formatting for the root partition.");
                 return false;
             }
-            if (!CommonFunc::checkDisklabelType(device.key())) {
-                log = ::QObject::tr("Legacy BIOS installation requires a GPT or MBR partition table.");
+            rootSize = partition.size - (partition.isCrypt ? EncryptionSecret::MetadataMiB : 0);
+        } else if (mount == "/boot") {
+            bootDevices.insert(partition.device);
+            boot = partition.filesystem == "ext4" && partition.isNeedFormat;
+        } else if (mount == "/boot/efi") {
+            bootDevices.insert(partition.device);
+            efi = partition.isEFIPartition || partition.filesystem == "vfat";
+            const qint64 reuseMinimum = CommonFunc::getSettingsInt("DI_EFI_REUSE_MIN_SIZE_CONFIG");
+            const qint64 efiMinimum = partition.path.isEmpty()
+                    ? CommonFunc::getSettingsInt("DI_EFI_SIZE_CONFIG") : reuseMinimum;
+            if (partition.size < efiMinimum && qAbs(efiMinimum - partition.size) > gPartitionDelta) {
+                log = ::QObject::tr("The /boot/efi partition must be at least %1 MiB.").arg(efiMinimum);
+                return false;
+            }
+            if (partition.isMountOnly && partition.availSize > 0 && partition.availSize < reuseMinimum) {
+                log = ::QObject::tr("The existing EFI System Partition has only %1 MiB free; at least %2 MiB is required.")
+                        .arg(partition.availSize).arg(reuseMinimum);
                 return false;
             }
         }
     }
-    if (!CommonFunc::isUEFI() && selectedDevices.size() > 1) {
-        log = ::QObject::tr("Select partitions on one disk for a legacy BIOS installation.");
+    if (roots != 1) {
+        log = ::QObject::tr("Choose exactly one root partition for the installation.");
         return false;
     }
     if (CommonFunc::isUEFI() && !efi) {
-        log = ::QObject::tr("Please create a %1 partition").arg("/boot/efi (FAT32)");
+        log = ::QObject::tr("Please create a %1 partition, or edit an existing ESP and uncheck Format to keep it.")
+                .arg("/boot/efi (FAT32)");
         return false;
     }
     if (!boot) {
@@ -1012,6 +1030,32 @@ bool PartitionSeniorManager::checkPartition(QString &log)
                 ? ::QObject::tr("The encrypted root partition needs at least %1 GiB for files plus 32 MiB for LUKS2 metadata.").arg(minimum / giDeviceUnitSize)
                 : ::QObject::tr("The root partition must have at least %1 GiB.").arg(minimum / giDeviceUnitSize);
         return false;
+    }
+
+    if (bootDevices.isEmpty() && !rootDevice.isEmpty())
+        bootDevices.insert(rootDevice);
+    if (!CommonFunc::isUEFI() && plannedDevices.size() > 1) {
+        log = ::QObject::tr("Select partitions on one disk for a legacy BIOS installation.");
+        return false;
+    }
+    const QSet<QString> &bootloaderDevices = CommonFunc::isUEFI() ? bootDevices : plannedDevices;
+    for (const QString &devicePath : bootloaderDevices) {
+        const SDeviceInfo device = findDev(devicePath);
+        if (device.device.isEmpty())
+            continue;
+        if (CommonFunc::isUEFI() && device.type != EDisklabelType::GPT) {
+            log = ::QObject::tr("UEFI installation requires a GPT partition table on %1.").arg(devicePath);
+            return false;
+        }
+        if (!CommonFunc::isUEFI() && device.type == EDisklabelType::GPT
+                && !biosBootDevices.contains(devicePath)) {
+            log = ::QObject::tr("Create an unformatted BIOS boot partition of at least 1 MiB on the GPT disk.");
+            return false;
+        }
+        if (!CommonFunc::isUEFI() && !CommonFunc::checkDisklabelType(device)) {
+            log = ::QObject::tr("Legacy BIOS installation requires a GPT or MBR partition table.");
+            return false;
+        }
     }
     return true;
 }
@@ -1128,7 +1172,8 @@ bool PartitionSeniorManager::findFirstESP(SPartitionInfo &bootloader)
             QList<SPartitionInfo> devPartList = currDevice.value(dev);
             QList<SPartitionInfo>::iterator iter = devPartList.begin();
             for (int useIndex = 0; iter != devPartList.end(); ++iter) {
-                if (iter->isEFIPartition && (iter->usage == ESpaceUsage::USE)) {
+                if ((iter->isEFIPartition || iter->mountPoint == "/boot/efi")
+                        && (iter->usage == ESpaceUsage::USE)) {
                         espPartition = *iter;
                         espPartitionIndex = useIndex;
                         break;
@@ -1435,7 +1480,9 @@ bool PartitionSeniorManager::checkDialogNextEnable(const SPartitionInfo &info, Q
     } else if ("/boot" == info.mountPoint) {
         minSize = CommonFunc::getSettingsInt("DI_BOOT_SIZE_CONFIG");
     } else if ("/boot/efi" == info.mountPoint) {
-        minSize = CommonFunc::getSettingsInt("DI_EFI_SIZE_CONFIG");
+        minSize = (info.isMountOnly || !info.path.isEmpty())
+                ? CommonFunc::getSettingsInt("DI_EFI_REUSE_MIN_SIZE_CONFIG")
+                : CommonFunc::getSettingsInt("DI_EFI_SIZE_CONFIG");
     }  else if (swap) {
         minSize = CommonFunc::getSwapSize();
         if (info.isCrypt)
@@ -1448,6 +1495,13 @@ bool PartitionSeniorManager::checkDialogNextEnable(const SPartitionInfo &info, Q
     QString showUnit = CommonFunc::showSizeUnit(showSize);
     if(info.size < minSize && (info.isCrypt || qAbs(minSize - info.size) > gPartitionDelta)) {
         err = sizeTip.arg(info.mountPoint, QString("%1%2").arg(QString::number(showSize), showUnit));
+        return false;
+    }
+    const qint64 reuseMinimum = CommonFunc::getSettingsInt("DI_EFI_REUSE_MIN_SIZE_CONFIG");
+    if (info.isMountOnly && info.mountPoint == "/boot/efi"
+            && info.availSize > 0 && info.availSize < reuseMinimum) {
+        err = ::QObject::tr("The existing EFI System Partition has only %1 MiB free; at least %2 MiB is required.")
+                .arg(info.availSize).arg(reuseMinimum);
         return false;
     }
 
@@ -1486,6 +1540,7 @@ SPartitionInfo PartitionSeniorManager::mergePartitions(const SPartitionInfo &fir
         free.isBiosBoot = false;
         free.isEFIPartition = false;
         free.isCrypt = false;
+        free.isMountOnly = false;
         free.cryptPassword = "";
     }
 
@@ -1542,6 +1597,7 @@ SPartitionInfo PartitionSeniorManager::addExtensionPartition(const SDeviceInfo &
     reset.byteSize = part.byteSize;
     reset.size = part.size;
     reset.isCrypt = false;
+    reset.isMountOnly = false;
     reset.cryptPassword = "";
 
     part.startPoint += 1;
