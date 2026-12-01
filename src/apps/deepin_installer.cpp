@@ -137,7 +137,7 @@ int main(int argc, char* argv[]) {
             QCoreApplication::exit(EXIT_FAILURE);
             return;
         }
-        w.showFullScreen();
+        w.showInstallerFullScreen();
     });
 
     QObject::connect(&app, &QCoreApplication::aboutToQuit, DeviceManager::instance(), &DeviceManager::quitUSBScan);

@@ -34,6 +34,7 @@ public:
     void initUI();
 
     void setPluginSize();
+    void showInstallerFullScreen();
 
     bool eventFilter(QObject *watched, QEvent *event) override;
 protected:
@@ -58,6 +59,7 @@ private:
     void updateTs();
 private:
     bool m_pluginsLoaded = false;
+    bool m_fullScreenOnExpose = false;
     QLabel *m_titleLabel;
     QStackedWidget *m_pluginWidget;
     PageIndicator *m_pageWidgets;

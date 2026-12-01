@@ -20,6 +20,9 @@
 #include <QMouseEvent>
 #include <QFileInfo>
 #include <QPainter>
+#include <QScreen>
+#include <QTimer>
+#include <QWindow>
 
 MainWindow::MainWindow(QWidget *parent):QMainWindow (parent),
     m_framePartition(nullptr),
@@ -108,8 +111,26 @@ void MainWindow::setPluginSize()
     m_pageWidgets->setFixedWidth(CommonFunc::getShowSize().width());
 }
 
+void MainWindow::showInstallerFullScreen()
+{
+    // Start at the output size and request fullscreen after the native
+    // window becomes visible to the XWayland window manager.
+    if (const QScreen *output = screen())
+        setGeometry(output->geometry());
+    m_fullScreenOnExpose = true;
+    show();
+}
+
 bool MainWindow::eventFilter(QObject *watched, QEvent *event)
 {
+    if (m_fullScreenOnExpose && event->type() == QEvent::Expose) {
+        QWindow *surface = windowHandle();
+        if (surface && watched == surface && surface->isExposed()) {
+            m_fullScreenOnExpose = false;
+            QTimer::singleShot(0, this, &QWidget::showFullScreen);
+        }
+    }
+
     if(event->type() == QEvent::MouseButtonPress) {
         QMouseEvent *mouseEv = dynamic_cast<QMouseEvent*>(event);
         if(mouseEv && mouseEv->button() == Qt::RightButton) {
