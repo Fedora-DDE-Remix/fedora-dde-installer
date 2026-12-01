@@ -1,5 +1,9 @@
 # Fedora Remix DDE Installer
 
+> Fedora Remix DDE 是社区 Fedora Remix，不是 Fedora 官方产品。它包含修改过的
+> Fedora 软件和第三方软件；未修改的 Fedora 可从 <https://fedoraproject.org/> 获取。
+> 本项目与 Fedora Project 或 Red Hat 无隶属或背书关系。
+
 面向 **Fedora 45、x86_64 / aarch64** 的 Fedora Remix DDE 图形安装器，基于
 [deepin-installer-reborn](https://github.com/guanzi008/deepin-installer-reborn)
 改造，使用 Qt 6 和 DTK 6。软件包与可执行程序统一命名为
