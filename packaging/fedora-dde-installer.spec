@@ -1,6 +1,6 @@
 Name:           fedora-dde-installer
 Version:        0.3.0
-Release:        0.7%{?dist}
+Release:        0.8%{?dist}
 Summary:        Fedora Remix DDE graphical Live installer
 License:        GPL-3.0-or-later
 URL:            https://github.com/Fedora-DDE-Remix/fedora-dde-installer
@@ -125,6 +125,11 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/%{name}.desktop
 %{_unitdir}/%{name}.service
 
 %changelog
+* Tue Dec 01 2026 Fedora Remix DDE contributors - 0.3.0-0.8
+- Encrypt an optional disk swap partition with the same LUKS2 passphrase.
+- Keep the encryption explanation visible on small displays and name the
+  partition that blocks an encrypted layout.
+
 * Tue Dec 01 2026 Fedora Remix DDE contributors - 0.3.0-0.7
 - Use the Fedora Remix DDE display name in the installer and its helpers.
 

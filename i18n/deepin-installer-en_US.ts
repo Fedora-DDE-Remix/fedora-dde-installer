@@ -2461,6 +2461,58 @@ Root and /home share Btrfs space unless /home is separate.
         <source>LUKS2 encrypted %1</source>
         <translation>LUKS2 encrypted %1</translation>
     </message>
+    <message>
+        <source>The swap partition %1 cannot have the mount point %2.</source>
+        <translation>The swap partition %1 cannot have the mount point %2.</translation>
+    </message>
+    <message>
+        <source>The LUKS2 swap partition %1 must be newly formatted and cannot use a detached header.</source>
+        <translation>The LUKS2 swap partition %1 must be newly formatted and cannot use a detached header.</translation>
+    </message>
+    <message>
+        <source>The swap partition %1 must be encrypted together with the root filesystem. Remove the swap partition, or turn off encryption.</source>
+        <translation>The swap partition %1 must be encrypted together with the root filesystem. Remove the swap partition, or turn off encryption.</translation>
+    </message>
+    <message>
+        <source>LUKS2 swap is available only when root encryption is enabled.</source>
+        <translation>LUKS2 swap is available only when root encryption is enabled.</translation>
+    </message>
+    <message>
+        <source>Only one encrypted swap partition is supported. Keep one swap partition and remove the others.</source>
+        <translation>Only one encrypted swap partition is supported. Keep one swap partition and remove the others.</translation>
+    </message>
+    <message>
+        <source>Encrypted installation cannot keep the separate data mount %1 on %2. Move it inside the encrypted root, remove it, or turn off encryption.</source>
+        <translation>Encrypted installation cannot keep the separate data mount %1 on %2. Move it inside the encrypted root, remove it, or turn off encryption.</translation>
+    </message>
+    <message>
+        <source>The LUKS2 swap partition must be newly formatted and cannot use a detached header.</source>
+        <translation>The LUKS2 swap partition must be newly formatted and cannot use a detached header.</translation>
+    </message>
+    <message>
+        <source>Root and /home are encrypted with LUKS2; a separate swap partition uses the same passphrase. /boot and the EFI System Partition stay unencrypted. You will enter the passphrase at every start.</source>
+        <translation>Root and /home are encrypted with LUKS2; a separate swap partition uses the same passphrase. /boot and the EFI System Partition stay unencrypted. You will enter the passphrase at every start.</translation>
+    </message>
+    <message>
+        <source>an unidentified partition</source>
+        <translation>an unidentified partition</translation>
+    </message>
+    <message>
+        <source>zram provides swap by default. A linux-swap partition is optional and has no mount point. With LUKS2 it is encrypted using the same passphrase as the root filesystem.</source>
+        <translation>zram provides swap by default. A linux-swap partition is optional and has no mount point. With LUKS2 it is encrypted using the same passphrase as the root filesystem.</translation>
+    </message>
+    <message>
+        <source>Root and /home are encrypted; a separate swap partition uses the same passphrase. /boot and the EFI System Partition remain unencrypted. A passphrase is required at every start.</source>
+        <translation>Root and /home are encrypted; a separate swap partition uses the same passphrase. /boot and the EFI System Partition remain unencrypted. A passphrase is required at every start.</translation>
+    </message>
+    <message>
+        <source>Reserve an additional 32 MiB for LUKS2 metadata in the root partition, and in an encrypted swap partition.</source>
+        <translation>Reserve an additional 32 MiB for LUKS2 metadata in the root partition, and in an encrypted swap partition.</translation>
+    </message>
+    <message>
+        <source>System and personal files will be encrypted. A separate swap partition is encrypted with the same passphrase. The EFI System Partition and /boot remain unencrypted so the computer can start. Enter this passphrase each time you start the installed system.</source>
+        <translation>System and personal files will be encrypted. A separate swap partition is encrypted with the same passphrase. The EFI System Partition and /boot remain unencrypted so the computer can start. Enter this passphrase each time you start the installed system.</translation>
+    </message>
 </context>
 <context>
     <name>SelectFileWidget</name>

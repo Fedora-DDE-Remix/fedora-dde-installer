@@ -17,10 +17,17 @@
 #include "EncryptionPasswordDialog.h"
 #include "EncryptionSecret.h"
 #include <QLabel>
+#include <QFontMetrics>
 #include <QHBoxLayout>
 #include <QPushButton>
 #include <QHeaderView>
 #include <QScreen>
+
+static int wrappedLabelHeight(const QLabel *label, int width)
+{
+    const QFontMetrics metrics(label->font());
+    return metrics.boundingRect(QRect(0, 0, width, 10000), Qt::TextWordWrap, label->text()).height() + 4;
+}
 
 SeniorPartitionFrame::SeniorPartitionFrame(QWidget *parent):PartitionFrameBase(parent)
 {
@@ -103,6 +110,10 @@ SeniorPartitionFrame::SeniorPartitionFrame(QWidget *parent):PartitionFrameBase(p
 
     m_tableView = new SeniorPartationListView(this);
     m_tableView->setFixedWidth(CommonFunc::isBigScreen() ? 980 : 680);
+    // The encryption explanation is added below the list.  Let the table give
+    // up height on 700x500 screens instead of clipping the explanation.
+    m_tableView->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Ignored);
+    m_tableView->setMinimumHeight(80);
     m_model = new ItemModel;
     m_tableView->setModel(m_model);
     QHeaderView *pHeaderView = m_tableView->header();
@@ -133,7 +144,8 @@ SeniorPartitionFrame::SeniorPartitionFrame(QWidget *parent):PartitionFrameBase(p
     m_encryptRoot = new DCheckBox(this);
     m_encryptionTip = new DLabel(this);
     m_encryptionTip->setWordWrap(true);
-    m_encryptionTip->setMaximumWidth(CommonFunc::isBigScreen() ? 980 : 680);
+    m_encryptionTip->setFixedWidth(CommonFunc::isBigScreen() ? 860 : 620);
+    m_encryptionTip->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     m_encryptionTip->hide();
     listLayout->addWidget(m_encryptRoot, 0, Qt::AlignHCenter);
     listLayout->addWidget(m_encryptionTip, 0, Qt::AlignHCenter);
@@ -292,6 +304,7 @@ SeniorPartitionFrame::SeniorPartitionFrame(QWidget *parent):PartitionFrameBase(p
     m_tipLabel = new DLabel(this);
     m_tipLabel->setAlignment(Qt::AlignCenter);
     m_tipLabel->setFixedWidth(600);
+    m_tipLabel->setMinimumHeight(40);
     m_tipLabel->setWordWrap(true);
     DPalette pe = m_tipLabel->palette();
     pe.setColor(DPalette::WindowText, QColor("#FF7400"));
@@ -391,6 +404,7 @@ void SeniorPartitionFrame::updateInstallInfo(const QMap<SDeviceInfo, QList<SPart
 void SeniorPartitionFrame::updateTips(const QString &text)
 {
     m_tipLabel->setText(text);
+    m_tipLabel->setFixedHeight(qMax(40, wrappedLabelHeight(m_tipLabel, m_tipLabel->width())));
 }
 
 void SeniorPartitionFrame::setFormatDisk(const SDeviceInfo &dev)
@@ -449,7 +463,10 @@ void SeniorPartitionFrame::updateTs()
 
     m_nextBtn->setText(::QObject::tr("Next"));
     m_encryptRoot->setText(::QObject::tr("Encrypt the root filesystem (LUKS2)"));
-    m_encryptionTip->setText(::QObject::tr("Keep /home and other personal data inside the encrypted root; separate data and swap partitions are not supported with encryption. /boot and the EFI System Partition remain unencrypted. A passphrase is required at every start."));
+    m_encryptionTip->setText(::QObject::tr("Root and /home are encrypted with LUKS2; a separate swap partition uses the same passphrase. /boot and the EFI System Partition stay unencrypted. You will enter the passphrase at every start."));
+    const int tipWidth = CommonFunc::isBigScreen() ? 860 : 620;
+    m_encryptionTip->setFixedWidth(tipWidth);
+    m_encryptionTip->setFixedHeight(wrappedLabelHeight(m_encryptionTip, tipWidth));
     m_helpShowDialog->updateTs();
     m_lvmFrame->updateTs();
 }

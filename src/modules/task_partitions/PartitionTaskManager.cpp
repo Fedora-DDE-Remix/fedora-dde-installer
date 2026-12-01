@@ -37,8 +37,9 @@ bool PartitionTaskManager::validateEncryptionPlan(const QString &conf, QString &
         return false;
     }
     int encryptedRoots = 0;
+    int encryptedSwaps = 0;
+    int cleartextSwaps = 0;
     QStringList selectedMounts;
-    bool physicalSwap = false;
     for (const auto &value : document.array()) {
         const auto item = value.toObject();
         if (!item.value("cryptPassword").toString().isEmpty()) {
@@ -54,18 +55,41 @@ bool PartitionTaskManager::validateEncryptionPlan(const QString &conf, QString &
         }
         if (item.value("type").toString() != "partition") {
             if (item.value("isCrypt").toBool()) {
-                error = "Encryption is supported only on a root partition";
+                error = "Encryption is supported only on filesystem partitions";
                 return false;
             }
             continue;
         }
         const QString mount = item.value("mountPoint").toString();
         const QString filesystem = item.value("filesystem").toString();
-        if (!mount.isEmpty())
+        const bool swap = gSwapFileSystems.contains(filesystem);
+        const bool crypt = item.value("isCrypt").toBool();
+        if (swap) {
+            if (!mount.isEmpty() && mount != gSwapMountPoint) {
+                error = QString("The swap partition cannot have the mount point %1").arg(mount);
+                return false;
+            }
+            if (crypt) {
+                if (!item.value("isneedformat").toBool()) {
+                    error = "A LUKS2 swap partition must be newly formatted";
+                    return false;
+                }
+                ++encryptedSwaps;
+            } else {
+                ++cleartextSwaps;
+            }
+        } else if (!mount.isEmpty()) {
             selectedMounts.append(mount);
-        physicalSwap = physicalSwap || gSwapFileSystems.contains(filesystem);
-        if (!item.value("isCrypt").toBool())
+        }
+        if (!crypt)
             continue;
+        if (swap) {
+            if (item.value("size").toVariant().toLongLong() <= EncryptionSecret::MetadataMiB) {
+                error = "The LUKS2 swap partition is too small for its metadata";
+                return false;
+            }
+            continue;
+        }
         if (mount != "/" || !QStringList{"btrfs", "ext4", "xfs"}.contains(filesystem)
                 || !item.value("isneedformat").toBool() || item.value("isBiosBoot").toBool()
                 || item.value("size").toVariant().toLongLong()
@@ -79,15 +103,19 @@ bool PartitionTaskManager::validateEncryptionPlan(const QString &conf, QString &
         error = "Only one encrypted root partition is supported";
         return false;
     }
+    if (encryptedSwaps && !encryptedRoots) {
+        error = "A LUKS2 swap partition requires an encrypted root filesystem";
+        return false;
+    }
     if (encryptedRoots) {
         for (const auto &mount : selectedMounts) {
             if (!QStringList{"/", "/boot", "/boot/efi"}.contains(mount)) {
-                error = "Encrypted installation keeps all data mounts inside the root filesystem";
+                error = QString("Encrypted installation cannot keep the separate data mount %1").arg(mount);
                 return false;
             }
         }
-        if (physicalSwap) {
-            error = "Encrypted installation uses zram instead of a separate swap partition";
+        if (cleartextSwaps) {
+            error = "The separate swap partition must be encrypted with the same LUKS2 passphrase as the root filesystem";
             return false;
         }
     }

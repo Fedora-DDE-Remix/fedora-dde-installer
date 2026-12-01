@@ -41,6 +41,15 @@ def plan(filesystem="btrfs", extra=None):
     return result
 
 
+def plan_with_swap():
+    result = plan()
+    result.append({"type": "partition", "operate": "new", "device": "/dev/disk",
+                   "mountPoint": "", "filesystem": "linux-swap", "isCrypt": True,
+                   "isneedformat": True, "startPoint": 2097152,
+                   "endPoint": 35651583, "sectorSize": 512})
+    return result
+
+
 class Config:
     def __init__(self):
         self.values = {}
@@ -59,6 +68,7 @@ class CryptoRunner:
         self.identifier = LUKS_UUID
         self.status_device = "/dev/disk3"
         self.inner_type = "btrfs"
+        self.filesystems = {}
         self.fail = None
         self.geometry_bad = False
         self.partition_number = 3
@@ -90,6 +100,7 @@ class CryptoRunner:
             output = self.identifier + "\n"
         elif command[:2] == ["cryptsetup", "open"]:
             self.active = True
+            self.status_device = command[-2]
         elif command[:2] == ["cryptsetup", "status"]:
             code = 0 if self.active else 4
             output = f"{command[-1]} is active.\n  type: LUKS2\n  device: {self.status_device}\n" if self.active else "inactive\n"
@@ -97,11 +108,15 @@ class CryptoRunner:
             self.active = False
         elif command[0].startswith("mkfs."):
             self.inner_type = command[0].partition(".")[2]
+            self.filesystems[command[-1]] = self.inner_type
+        elif command[0] == "mkswap":
+            self.filesystems[command[-1]] = "swap"
         elif command[0] == "blkid":
             if "UUID" in command:
                 output = "aaaa-bbbb\n"
             else:
-                output = ({"/dev/disk1": "vfat", "/dev/disk2": "ext4"}.get(command[-1], self.inner_type)) + "\n"
+                output = ({"/dev/disk1": "vfat", "/dev/disk2": "ext4"}.get(
+                    command[-1], self.filesystems.get(command[-1], self.inner_type))) + "\n"
         elif command[0] == "mount":
             self.mounts[command[-1]] = command[-2]
         elif command[0] == "umount":
@@ -336,6 +351,28 @@ class CryptoTests(unittest.TestCase):
                          f"luks-{LUKS_UUID} UUID={LUKS_UUID} none luks,x-initrd.attach\n")
         self.assertNotIn(TEST_SECRET, (self.target / "etc/crypttab").read_text())
         self.assertEqual(stat.S_IMODE((self.target / "etc/crypttab").stat().st_mode), 0o600)
+
+    def test_encrypted_swap_uses_the_same_passphrase_and_installs_two_mappers(self):
+        swap_id = "87654321-4321-4cba-8fed-cba987654321"
+        mappings = self.mappings() + [{"device": "/dev/disk4", "mountpoint": "swap", "options": "defaults"}]
+        with mock.patch.object(crypto.uuid, "uuid4",
+                               side_effect=[uuid.UUID(LUKS_UUID), uuid.UUID(swap_id)]), \
+                mock.patch.object(Path, "exists", autospec=True, side_effect=lambda path:
+                                  False if str(path).startswith("/dev/mapper/")
+                                  else path.is_file() or path.is_dir()):
+            crypto.create_root(self.backend, mappings, plan_with_swap(), TEST_SECRET)
+            crypto.create_swap(self.backend, mappings, plan_with_swap(), TEST_SECRET)
+        swap = next(item for item in mappings if item["mountpoint"] == "swap")
+        self.assertEqual(swap["device"], "/dev/mapper/luks-" + swap_id)
+        self.assertEqual(self.backend.state["encrypted_swap"]["fstype"], "swap")
+        storage.mount_filesystems(self.backend, mappings)
+        self.backend.write_fstab()
+        crypttab = (self.target / "etc/crypttab").read_text()
+        self.assertEqual(crypttab,
+                         f"luks-{LUKS_UUID} UUID={LUKS_UUID} none luks,x-initrd.attach\n"
+                         f"luks-{swap_id} UUID={swap_id} none luks,x-initrd.attach\n")
+        self.assertEqual(self.backend.state["encrypted_swap"]["filesystem_uuid"], "aaaa-bbbb")
+        self.assertIn("\tnone\tswap\tdefaults\t0 0\n", (self.target / "etc/fstab").read_text())
 
     def test_finalizing_retry_can_close_mapper_after_root_is_already_unmounted(self):
         mappings = self.create("ext4")

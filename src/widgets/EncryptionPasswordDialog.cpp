@@ -16,7 +16,7 @@ EncryptionPasswordDialog::EncryptionPasswordDialog(QWidget *parent)
     setFixedWidth(500);
     auto *content = new QWidget(this);
     auto *layout = new QVBoxLayout(content);
-    auto *explanation = new DLabel(QObject::tr("System and personal files will be encrypted. The EFI System Partition and /boot remain unencrypted so the computer can start. Enter this passphrase each time you start the installed system."), content);
+    auto *explanation = new DLabel(QObject::tr("System and personal files will be encrypted. A separate swap partition is encrypted with the same passphrase. The EFI System Partition and /boot remain unencrypted so the computer can start. Enter this passphrase each time you start the installed system."), content);
     explanation->setWordWrap(true);
     layout->addWidget(explanation);
     auto *form = new QFormLayout;

@@ -417,7 +417,8 @@ class Backend:
         self.progress(1)
 
     def partition(self) -> None:
-        from fedora_crypto import encrypted_root, read_passphrase, create_root, cleanup_partition_failure
+        from fedora_crypto import (encrypted_root, read_passphrase, create_root,
+                                   create_swap, cleanup_partition_failure)
         from fedora_payload import verify_source
         from fedora_space import validate_capacity
         from fedora_storage import mount_filesystems, verify_bios_area
@@ -455,6 +456,7 @@ class Backend:
                     self.run("parted", "--script", disk, "set", number, "esp", "on")
             if encryption:
                 create_root(self, mappings, plan, secret)
+                create_swap(self, mappings, plan, secret)
                 secret = None
             mount_filesystems(self, mappings)
             self.state["mount_identity"] = self.mount_identity()
@@ -519,6 +521,9 @@ class Backend:
         if self.state.get("encrypted_root"):
             root = next(item for item in self.state["mounts"] if item["mountpoint"] == "/")
             self.state["encrypted_root"]["filesystem_uuid"] = root["uuid"]
+        if self.state.get("encrypted_swap"):
+            swap = next(item for item in self.state["mounts"] if item["mountpoint"] == "swap")
+            self.state["encrypted_swap"]["filesystem_uuid"] = swap["uuid"]
         self.write("etc/crypttab", crypttab(self.state), 0o600)
         self.save()
 

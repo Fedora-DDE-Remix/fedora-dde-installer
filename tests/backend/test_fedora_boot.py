@@ -216,6 +216,25 @@ class FedoraBootTests(unittest.TestCase):
         self.assertTrue(any(option.startswith("rd.luks.uuid=") for option in arguments))
         self.assertFalse(any(option.startswith("rootflags=") for option in arguments))
 
+    def test_encrypted_swap_is_unlocked_in_initrd_and_sets_resume(self):
+        self.encrypted_root()
+        swap_id = "87654321-4321-4cba-8fed-cba987654321"
+        self.backend.state["encrypted_swap"] = {
+            "device": "/dev/testswap", "uuid": swap_id, "name": "luks-" + swap_id,
+            "mapper": "/dev/mapper/luks-" + swap_id, "fstype": "swap",
+            "filesystem_uuid": "5555-6666"}
+        self.backend.state["mounts"].append({
+            "device": "/dev/mapper/luks-" + swap_id, "mountpoint": "swap",
+            "uuid": "5555-6666", "fstype": "swap", "options": "defaults"})
+        self.runner.write("etc/crypttab", crypto.crypttab(self.backend.state))
+        arguments = boot.kernel_arguments(self.backend)
+        self.assertIn("rd.luks.uuid=luks-" + swap_id, arguments)
+        self.assertIn("resume=UUID=5555-6666", arguments)
+        self.prepare_boot()
+        dracut = (self.target / "etc/dracut.conf.d/90-fedora-dde-installer.conf").read_text()
+        self.assertIn('add_dracutmodules+=" crypt systemd-cryptsetup resume "', dracut)
+        self.assertEqual(len((self.target / "etc/crypttab").read_text().splitlines()), 2)
+
     def test_encrypted_initramfs_accepts_legacy_libexec_binary(self):
         self.encrypted_root()
         mode = self.runner.initrd_files.pop("usr/bin/systemd-cryptsetup")

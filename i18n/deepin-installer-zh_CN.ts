@@ -2559,6 +2559,58 @@ Root and /home share Btrfs space unless /home is separate.
         <source>LUKS2 encrypted %1</source>
         <translation>LUKS2 加密的 %1</translation>
     </message>
+    <message>
+        <source>The swap partition %1 cannot have the mount point %2.</source>
+        <translation>交换分区 %1 不能使用挂载点 %2。</translation>
+    </message>
+    <message>
+        <source>The LUKS2 swap partition %1 must be newly formatted and cannot use a detached header.</source>
+        <translation>LUKS2 交换分区 %1 必须重新格式化，且不能使用分离的加密头。</translation>
+    </message>
+    <message>
+        <source>The swap partition %1 must be encrypted together with the root filesystem. Remove the swap partition, or turn off encryption.</source>
+        <translation>交换分区 %1 必须与根文件系统一起加密。请删除该交换分区，或关闭加密。</translation>
+    </message>
+    <message>
+        <source>LUKS2 swap is available only when root encryption is enabled.</source>
+        <translation>只有在启用根分区加密时才能使用 LUKS2 交换分区。</translation>
+    </message>
+    <message>
+        <source>Only one encrypted swap partition is supported. Keep one swap partition and remove the others.</source>
+        <translation>仅支持一个加密交换分区。请保留一个交换分区并删除其余交换分区。</translation>
+    </message>
+    <message>
+        <source>Encrypted installation cannot keep the separate data mount %1 on %2. Move it inside the encrypted root, remove it, or turn off encryption.</source>
+        <translation>加密安装不能保留位于 %2 的独立数据挂载点 %1。请将其移入加密根分区、删除该挂载点，或关闭加密。</translation>
+    </message>
+    <message>
+        <source>The LUKS2 swap partition must be newly formatted and cannot use a detached header.</source>
+        <translation>LUKS2 交换分区必须重新格式化，且不能使用分离的加密头。</translation>
+    </message>
+    <message>
+        <source>Root and /home are encrypted with LUKS2; a separate swap partition uses the same passphrase. /boot and the EFI System Partition stay unencrypted. You will enter the passphrase at every start.</source>
+        <translation>根分区和 /home 使用 LUKS2 加密；独立交换分区使用相同的加密口令。/boot 和 EFI 系统分区保持不加密。每次启动都需要输入口令。</translation>
+    </message>
+    <message>
+        <source>an unidentified partition</source>
+        <translation>一个未识别的分区</translation>
+    </message>
+    <message>
+        <source>zram provides swap by default. A linux-swap partition is optional and has no mount point. With LUKS2 it is encrypted using the same passphrase as the root filesystem.</source>
+        <translation>默认通过 zram 提供交换空间。也可以创建 linux-swap 分区，无需挂载点；启用 LUKS2 时，该分区会使用与根文件系统相同的口令加密。</translation>
+    </message>
+    <message>
+        <source>Root and /home are encrypted; a separate swap partition uses the same passphrase. /boot and the EFI System Partition remain unencrypted. A passphrase is required at every start.</source>
+        <translation>根分区和 /home 将被加密；独立交换分区使用相同的口令。/boot 和 EFI 系统分区保持不加密。每次启动都需要输入口令。</translation>
+    </message>
+    <message>
+        <source>Reserve an additional 32 MiB for LUKS2 metadata in the root partition, and in an encrypted swap partition.</source>
+        <translation>请在根分区和加密交换分区中各预留 32 MiB 存放 LUKS2 元数据。</translation>
+    </message>
+    <message>
+        <source>System and personal files will be encrypted. A separate swap partition is encrypted with the same passphrase. The EFI System Partition and /boot remain unencrypted so the computer can start. Enter this passphrase each time you start the installed system.</source>
+        <translation>系统和个人文件将被加密。独立交换分区使用相同的加密口令。EFI 系统分区和 /boot 用于启动计算机，不加密。每次启动安装后的系统时，都需要输入此口令。</translation>
+    </message>
 </context>
 <context>
     <name>SelectFileWidget</name>

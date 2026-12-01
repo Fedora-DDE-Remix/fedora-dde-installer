@@ -18,6 +18,7 @@
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <algorithm>
 #include <cstdlib>
 #include <iostream>
 
@@ -317,6 +318,21 @@ int main(int argc, char **argv)
     mixedSwap.append(swap);
     operations->setDeviceInfo({{biosDisk, mixedSwap}});
     require(!senior->checkPartition(error), "Physical swap cannot leak encrypted installation data");
+    auto encryptedSwap = swap;
+    encryptedSwap.id = "encrypted-swap";
+    encryptedSwap.isCrypt = true;
+    encryptedSwap.isNeedFormat = true;
+    auto mixedEncryptedSwap = encryptedLayout;
+    mixedEncryptedSwap.append(encryptedSwap);
+    operations->setDeviceInfo({{biosDisk, mixedEncryptedSwap}});
+    require(senior->checkPartition(error), "Encrypted physical swap must be accepted: " + error);
+    operations->setDeviceInfo({{biosDisk, {root, swap}}});
+    require(senior->setRootEncryption(true, error), "Encryption must mark the root and swap together: " + error);
+    const auto marked = operations->getCurrentDeviceInfo().first();
+    require(std::any_of(marked.cbegin(), marked.cend(), [](const SPartitionInfo &partition) {
+                return gSwapFileSystems.contains(partition.filesystem) && partition.isCrypt;
+            }), "Enabling root encryption must also mark a physical swap partition as encrypted");
+    require(senior->setRootEncryption(false, error), "Disabling encryption must clear the swap flag: " + error);
     operations->setDeviceInfo({{biosDisk, {freeSpace(biosDisk)}}});
     operations->updateDeviceInfo(biosDisk, encryptedLayout);
     require(operations->getPartedOperatorInfo().contains("LUKS2 encrypted btrfs"),
@@ -416,6 +432,96 @@ int main(int argc, char **argv)
         require(!gSwapFileSystems.contains(partition.filesystem) && partition.mountPoint != "/home",
                 "Free-space default also shares /home and uses zram");
     }
+
+    // Erasing the target disk must remove every stale mount, including a
+    // /home left by the previous installation. Otherwise the encryption
+    // validator later reports a data partition that the user already erased.
+    auto staleDisk = testDevice(512);
+    auto staleHome = freeSpace(staleDisk);
+    staleHome.id = "stale-home";
+    staleHome.usage = ESpaceUsage::USE;
+    staleHome.mountPoint = "/home";
+    staleHome.filesystem = "ext4";
+    staleHome.label = "_dde_home";
+    staleHome.isNeedFormat = false;
+    operations->setDeviceInfo({{staleDisk, {staleHome}}});
+    senior->setFormatDisk(staleDisk);
+    const auto cleaned = operations->getCurrentDeviceInfo().first();
+    require(std::none_of(cleaned.cbegin(), cleaned.cend(), [](const SPartitionInfo &partition) {
+                return partition.usage == ESpaceUsage::USE && !partition.mountPoint.isEmpty();
+            }), "Formatting the target disk must remove stale mount points such as /home");
+    require(std::any_of(cleaned.cbegin(), cleaned.cend(), [](const SPartitionInfo &partition) {
+                return partition.usage == ESpaceUsage::FREE && partition.size > 0;
+            }), "Formatting the target disk must leave usable free space");
+
+    auto staleDisk2 = testDevice(512);
+    staleDisk2.isCrypt = true;
+    auto staleHome2 = freeSpace(staleDisk2);
+    staleHome2.id = "stale-home-2";
+    staleHome2.usage = ESpaceUsage::USE;
+    staleHome2.mountPoint = "/home";
+    staleHome2.filesystem = "ext4";
+    staleHome2.label = "_dde_home";
+    staleHome2.isNeedFormat = false;
+    operations->setDeviceInfo({{staleDisk2, {staleHome2}}});
+    require(fullDisk->addSystemDisk(staleDisk2, error),
+            "Full-disk encryption must replace a disk that still has an old /home: " + error);
+    require(senior->checkPartition(error),
+            "Full-disk encryption must not see the erased /home: " + error);
+    const auto encryptedPlan = operations->getCurrentDeviceInfo().first();
+    require(std::none_of(encryptedPlan.cbegin(), encryptedPlan.cend(), [](const SPartitionInfo &partition) {
+                return partition.usage == ESpaceUsage::USE && partition.mountPoint == "/home";
+            }), "A stale /home must not survive full-disk encryption planning");
+
+    CommonFunc::setSettingsValue("DI_PARTITION_TYPE", QString::number(FullDiskMode));
+    auto systemDisk = testDevice(512);
+    systemDisk.isCrypt = true;
+    auto otherDisk = testDevice(512);
+    otherDisk.device = "/dev/installer-other";
+    otherDisk.name = "Unrelated old disk";
+    auto otherHome = freeSpace(otherDisk);
+    otherHome.id = "other-home";
+    otherHome.usage = ESpaceUsage::USE;
+    otherHome.mountPoint = "/home";
+    otherHome.filesystem = "ext4";
+    otherHome.isNeedFormat = false;
+    operations->setDeviceInfo({{systemDisk, {freeSpace(systemDisk)}},
+                               {otherDisk, {otherHome}}});
+    require(fullDisk->addSystemDisk(systemDisk, error),
+            "Full-disk encryption must ignore an unrelated disk: " + error);
+    require(senior->checkPartition(error),
+            "An old /home on an unrelated disk must not block full-disk encryption: " + error);
+
+    CommonFunc::setSettingsValue("DI_PARTITION_TYPE", QString::number(AdvancedMode));
+    CommonFunc::setSettingsValue("DI_BOOTLOADER_IS_EFI", "true");
+    auto manualDisk = testDevice(512);
+    manualDisk.type = EDisklabelType::GPT;
+    auto manualEfi = freeSpace(manualDisk);
+    manualEfi.id = "manual-efi";
+    manualEfi.usage = ESpaceUsage::USE;
+    manualEfi.mountPoint = "/boot/efi";
+    manualEfi.filesystem = "vfat";
+    manualEfi.isEFIPartition = true;
+    manualEfi.isNeedFormat = false;
+    auto manualBoot = freeSpace(manualDisk);
+    manualBoot.id = "manual-boot";
+    manualBoot.usage = ESpaceUsage::USE;
+    manualBoot.mountPoint = "/boot";
+    manualBoot.filesystem = "ext4";
+    manualBoot.isNeedFormat = true;
+    auto manualRoot = freeSpace(manualDisk);
+    manualRoot.id = "manual-root";
+    manualRoot.usage = ESpaceUsage::USE;
+    manualRoot.mountPoint = "/";
+    manualRoot.filesystem = "ext4";
+    manualRoot.isNeedFormat = true;
+    manualRoot.isCrypt = true;
+    auto untouchedHome = otherHome;
+    untouchedHome.id = "untouched-home";
+    operations->setDeviceInfo({{manualDisk, {manualEfi, manualBoot, manualRoot}},
+                               {otherDisk, {untouchedHome}}});
+    require(senior->checkPartition(error),
+            "An untouched /home outside the reviewed plan must not block encryption: " + error);
 
     std::cout << "Partition layout and mount protocol regression checks passed\n";
 }

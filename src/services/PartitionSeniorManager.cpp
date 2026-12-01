@@ -382,7 +382,10 @@ void PartitionSeniorManager::editPartition(const SDeviceInfo &devName, SPartitio
         curOpPart.path = part.path;
         curOpPart.isEFIPartition = (part.mountPoint == "/boot/efi");
         curOpPart.isBiosBoot = part.isBiosBoot;
-        curOpPart.isCrypt = part.isCrypt && part.mountPoint == "/";
+        const bool swap = gSwapFileSystems.contains(part.filesystem);
+        curOpPart.isCrypt = part.isCrypt && (part.mountPoint == "/" || swap);
+        if (!curOpPart.isCrypt && swap && rootEncryptionEnabled())
+            curOpPart.isCrypt = true;
         curOpPart.cryptPassword.clear();
         bool canEncrypt = curOpPart.isNeedFormat && isPartitionCanEncrypt(curOpPart);
         curOpPart.isCanCrypt = canEncrypt && getCurrentEncryptStatus(curOpPart.id);
@@ -764,12 +767,21 @@ bool PartitionSeniorManager::existVGName(const QString &vgName)
     return false;
 }
 
+namespace {
+bool fullDiskScopeActive(const QMap<SDeviceInfo, QList<SPartitionInfo>> &devices);
+bool partitionIsPlanned(const SPartitionInfo &partition);
+}
+
 bool PartitionSeniorManager::rootEncryptionEnabled() const
 {
     const auto devices = PartitionOperateManager::instance()->getCurrentDeviceInfo();
-    for (const auto &partitions : devices) {
-        for (const auto &partition : partitions) {
-            if (partition.usage == ESpaceUsage::USE && partition.mountPoint == "/" && partition.isCrypt)
+    const bool fullDisk = fullDiskScopeActive(devices);
+    for (auto device = devices.cbegin(); device != devices.cend(); ++device) {
+        if (fullDisk && !device.key().isFormat)
+            continue;
+        for (const auto &partition : device.value()) {
+            if (partition.usage == ESpaceUsage::USE && partition.mountPoint == "/" && partition.isCrypt
+                    && partitionIsPlanned(partition))
                 return true;
         }
     }
@@ -779,10 +791,14 @@ bool PartitionSeniorManager::rootEncryptionEnabled() const
 bool PartitionSeniorManager::setRootEncryption(bool enabled, QString &error)
 {
     auto devices = PartitionOperateManager::instance()->getCurrentDeviceInfo();
+    const bool fullDisk = fullDiskScopeActive(devices);
     int roots = 0;
-    for (const auto &partitions : devices) {
-        for (const auto &partition : partitions) {
-            if (partition.usage == ESpaceUsage::USE && partition.mountPoint == "/")
+    for (auto device = devices.cbegin(); device != devices.cend(); ++device) {
+        if (fullDisk && !device.key().isFormat)
+            continue;
+        for (const auto &partition : device.value()) {
+            if (partition.usage == ESpaceUsage::USE && partition.mountPoint == "/"
+                    && partitionIsPlanned(partition))
                 ++roots;
         }
     }
@@ -791,8 +807,15 @@ bool PartitionSeniorManager::setRootEncryption(bool enabled, QString &error)
         return false;
     }
     for (auto device = devices.begin(); device != devices.end(); ++device) {
+        if (fullDisk && !device.key().isFormat)
+            continue;
         for (auto &partition : device.value()) {
-            if (partition.usage == ESpaceUsage::USE && partition.mountPoint == "/") {
+            if (partition.usage != ESpaceUsage::USE || !partitionIsPlanned(partition))
+                continue;
+            // A disk swap partition is encrypted with the same LUKS2 passphrase.
+            // Keeping swap in cleartext would leak pages that the encrypted root
+            // intentionally protects, so the two choices move together.
+            if (partition.mountPoint == "/" || gSwapFileSystems.contains(partition.filesystem)) {
                 partition.isCrypt = enabled;
                 partition.cryptPassword.clear();
                 partition.isCryptHeader = false;
@@ -807,15 +830,69 @@ bool PartitionSeniorManager::setRootEncryption(bool enabled, QString &error)
     return true;
 }
 
+namespace {
+bool fullDiskScopeActive(const QMap<SDeviceInfo, QList<SPartitionInfo>> &devices)
+{
+    const int mode = CommonFunc::getSettingsInt("DI_PARTITION_TYPE");
+    if (mode != FullDiskMode && mode != Cryptsetup && mode != SaveData && mode != LvmFullDisk)
+        return false;
+    for (const auto &device : devices.keys()) {
+        if (device.isFormat)
+            return true;
+    }
+    return false;
+}
+
+bool partitionIsPlanned(const SPartitionInfo &partition)
+{
+    // A formatted partition is always part of the reviewed plan. An untouched
+    // partition from an older installation is emitted as "normal" and is not
+    // mounted by the helper, so it must not block encryption or a disk swap.
+    if (partition.isNeedFormat)
+        return true;
+    const auto available = PartitionOperateManager::instance()->getAvailableDeviceInfo();
+    for (auto device = available.cbegin(); device != available.cend(); ++device) {
+        if (device.key().device != partition.device)
+            continue;
+        for (const auto &old : device.value()) {
+            if (old.id != partition.id)
+                continue;
+            return old.mountPoint != partition.mountPoint
+                    || old.filesystem != partition.filesystem
+                    || old.isCrypt != partition.isCrypt
+                    || old.isNeedFormat != partition.isNeedFormat;
+        }
+    }
+    return true;
+}
+
+QString partitionName(const SPartitionInfo &partition)
+{
+    if (!partition.path.isEmpty())
+        return partition.path;
+    if (!partition.label.isEmpty())
+        return partition.label;
+    if (!partition.mountPoint.isEmpty())
+        return partition.mountPoint;
+    return QObject::tr("an unidentified partition");
+}
+}
+
 bool PartitionSeniorManager::checkPartition(QString &log)
 {
     bool efi = false;
     bool boot = false;
     qint64 rootSize = 0;
+    int encryptedSwaps = 0;
     const bool encryptedRoot = rootEncryptionEnabled();
     QSet<QString> selectedDevices;
     const auto devices = PartitionOperateManager::instance()->getCurrentDeviceInfo();
+    const bool fullDisk = fullDiskScopeActive(devices);
     for (auto device = devices.cbegin(); device != devices.cend(); ++device) {
+        // Full-disk modes only own the disks the user selected. An old /home or
+        // swap on an unrelated disk must not block encryption or enter the plan.
+        if (fullDisk && !device.key().isFormat)
+            continue;
         bool selected = false;
         bool biosBoot = false;
         for (const auto &partition : device.value()) {
@@ -829,11 +906,50 @@ bool PartitionSeniorManager::checkPartition(QString &log)
             }
             if (partition.usage != ESpaceUsage::USE)
                 continue;
-            if (encryptedRoot && gSwapFileSystems.contains(partition.filesystem) && partition.isNeedFormat) {
-                log = ::QObject::tr("Encrypted installation keeps personal files inside the root filesystem. Remove separate data and swap mount points, or turn off encryption. zram remains available.");
-                return false;
+
+            const bool planned = partitionIsPlanned(partition);
+            const bool swap = gSwapFileSystems.contains(partition.filesystem);
+            if (swap) {
+                // An untouched swap from an old installation is emitted as
+                // "normal" and is not mounted by the helper.
+                if (!planned)
+                    continue;
+                if (!partition.mountPoint.isEmpty() && partition.mountPoint != gSwapMountPoint) {
+                    log = ::QObject::tr("The swap partition %1 cannot have the mount point %2.")
+                            .arg(partitionName(partition), partition.mountPoint);
+                    return false;
+                }
+                if (partition.isCrypt && (!partition.isNeedFormat
+                        || partition.isCryptHeader || partition.isNeedCryptHeader)) {
+                    log = ::QObject::tr("The LUKS2 swap partition %1 must be newly formatted and cannot use a detached header.")
+                            .arg(partitionName(partition));
+                    return false;
+                }
+                if (encryptedRoot && !partition.isCrypt) {
+                    log = ::QObject::tr("The swap partition %1 must be encrypted together with the root filesystem. Remove the swap partition, or turn off encryption.")
+                            .arg(partitionName(partition));
+                    return false;
+                }
+                if (!encryptedRoot && partition.isCrypt) {
+                    log = ::QObject::tr("LUKS2 swap is available only when root encryption is enabled.");
+                    return false;
+                }
+                if (encryptedRoot && ++encryptedSwaps > 1) {
+                    log = ::QObject::tr("Only one encrypted swap partition is supported. Keep one swap partition and remove the others.");
+                    return false;
+                }
+                continue;
             }
+
             if (partition.mountPoint.isEmpty())
+                continue;
+            // An untouched root from another installation is not part of this
+            // plan and must not affect the new root's encryption state.
+            if (partition.mountPoint == "/" && !planned)
+                continue;
+            // Untouched data mounts are emitted as "normal" and are not mounted
+            // by the helper. Only a reused ESP may remain unformatted.
+            if (!planned && partition.mountPoint != "/boot" && partition.mountPoint != "/boot/efi")
                 continue;
             selected = true;
             selectedDevices.insert(device.key().device);
@@ -841,14 +957,18 @@ bool PartitionSeniorManager::checkPartition(QString &log)
                 log = ::QObject::tr("Choose ordinary writable partitions for Fedora Remix DDE.");
                 return false;
             }
-            if (partition.isCrypt && (partition.mountPoint != "/" || !partition.isNeedFormat
+            if (planned && partition.isCrypt && (partition.mountPoint != "/" || !partition.isNeedFormat
                     || !QStringList{"btrfs", "ext4", "xfs"}.contains(partition.filesystem)
                     || partition.isCryptHeader || partition.isNeedCryptHeader)) {
                 log = ::QObject::tr("LUKS2 encryption requires a freshly formatted Btrfs, ext4 or XFS root partition. Boot partitions cannot be encrypted.");
                 return false;
             }
-            if (encryptedRoot && !QStringList{"/", "/boot", "/boot/efi"}.contains(partition.mountPoint)) {
-                log = ::QObject::tr("Encrypted installation keeps personal files inside the root filesystem. Remove separate data and swap mount points, or turn off encryption. zram remains available.");
+            if (encryptedRoot && planned && !QStringList{"/", "/boot", "/boot/efi"}.contains(partition.mountPoint)) {
+                // Name the offending mount. The previous generic message made a
+                // stale /home or /var on another disk look like a bug in the
+                // three-partition encrypted layout.
+                log = ::QObject::tr("Encrypted installation cannot keep the separate data mount %1 on %2. Move it inside the encrypted root, remove it, or turn off encryption.")
+                        .arg(partition.mountPoint, partitionName(partition));
                 return false;
             }
             if (partition.mountPoint == "/") {
@@ -1256,7 +1376,14 @@ bool PartitionSeniorManager::checkDialogNextEnable(const SPartitionInfo &info, Q
         err = ::QObject::tr("Choose a supported filesystem on an ordinary writable partition.");
         return false;
     }
-    if (info.isCrypt && (info.mountPoint != "/" || !info.isNeedFormat
+    const bool swap = gSwapFileSystems.contains(info.filesystem);
+    if (info.isCrypt && swap) {
+        if (!info.isNeedFormat || !info.cryptPassword.isEmpty()
+                || info.isCryptHeader || info.isNeedCryptHeader) {
+            err = ::QObject::tr("The LUKS2 swap partition must be newly formatted and cannot use a detached header.");
+            return false;
+        }
+    } else if (info.isCrypt && (info.mountPoint != "/" || !info.isNeedFormat
             || !QStringList{"btrfs", "ext4", "xfs"}.contains(info.filesystem)
             || !info.cryptPassword.isEmpty() || info.isCryptHeader || info.isNeedCryptHeader)) {
         err = ::QObject::tr("LUKS2 encryption requires a freshly formatted Btrfs, ext4 or XFS root partition. Boot partitions cannot be encrypted.");
@@ -1309,8 +1436,10 @@ bool PartitionSeniorManager::checkDialogNextEnable(const SPartitionInfo &info, Q
         minSize = CommonFunc::getSettingsInt("DI_BOOT_SIZE_CONFIG");
     } else if ("/boot/efi" == info.mountPoint) {
         minSize = CommonFunc::getSettingsInt("DI_EFI_SIZE_CONFIG");
-    }  else if (gSwapFileSystems.contains(info.filesystem)) {
+    }  else if (swap) {
         minSize = CommonFunc::getSwapSize();
+        if (info.isCrypt)
+            minSize += EncryptionSecret::MetadataMiB;
     } else {
         minSize = info.mountPoint.isEmpty() ? 1 : CommonFunc::getSettingsInt("DI_OTHER_SIZE_CONFIG");
     }

@@ -31,7 +31,7 @@
 | FAT / KIWI 特殊目录 | ESP 单独复制且不复制 `EFI/BOOT`；`/boot/grub2`、`/etc/sysconfig`、`/usr/lib/grub` 单独保留 POSIX 元数据，避免 FAT/xattr 与严格 umask 冲突 | `fedora_payload.py` |
 | 默认磁盘布局 | Btrfs 根，建立 `root` 和 `home` 子卷，`compress=zstd:1`，同一文件系统共享容量；独立 `/boot` 为 2 GiB ext4 | C++ 规划器、`fedora_storage.py` |
 | 独立 home | 手动选择独立 `/home` 时使用该分区，不再创建同名自动子卷；不使用 rsync `--delete`，删除 Live 账户不递归删除家目录 | `fedora_storage.py`、`fedora_backend.py` |
-| 交换空间 | 自动布局不建物理 swap；要求 `zram-generator-defaults`，手动 swap 仍可用；有磁盘 swap 时重建 resume UUID | 默认策略、`fedora_boot.py` |
+| 交换空间 | 自动布局不建物理 swap；要求 `zram-generator-defaults`，手动 swap 仍可用；加密安装的磁盘 swap 使用同一口令的独立 LUKS2 容器并在 initramfs 解锁；有磁盘 swap 时重建 resume UUID | 默认策略、`fedora_crypto.py`、`fedora_boot.py` |
 | BIOS / GPT | x86_64 新建 GPT，预留至少 1 MiB 未格式化 `bios_grub`；保留现有 MBR 支持；helper 后检查实际 GPT 类型 GUID | C++ helper、`fedora_storage.py` |
 | 内核安装 | 设置机器 ID、entry-token、sysconfig/kernel，使用 `depmod`、`kernel-install add` 与最终 `dracut`；核验普通及 rescue BLS/内核/initramfs | `fedora_boot.py` |
 | initramfs | 在账户、键盘和区域配置之后生成；使用目标 Fedora 的 hostonly 默认配置，只排除 Live 专用 dracut 模块 | `fedora_boot.py`、`configure()` |
@@ -86,8 +86,9 @@ DDM 原生 Fedora PAM 和 SELinux 策略包。compose 检查策略注册及最�
 
 1. **安装引擎**：当前仍为自己的阶段调度与 libparted helper，不是完整 Anaconda/
    Blivet。0.3.0 新增单容器 LUKS2 根分区安装，支持 Btrfs/ext4/XFS，个人数据
-   留在加密根内；尚未支持已有 LUKS 复用、独立加密 home/swap、LVM、软件 RAID、
-   复杂多磁盘策略和 FIPS 安装。ESP 与独立 `/boot` 保持明文。
+   留在加密根内；另有一个使用同一口令的 LUKS2 swap 容器。尚未支持已有 LUKS 复用、
+   独立加密 home、多 swap 容器、LVM、软件 RAID、复杂多磁盘策略和 FIPS 安装。
+   ESP 与独立 `/boot` 保持明文。
 2. **网络**：目标继承原始 payload 的网络默认值；尚未迁移 Live 会话后来建立的
    Wi-Fi、VPN 或带证书连接。未来需对明确选定的 NetworkManager profile 做有权限
    控制的迁移，不能通过复制整个运行中 `/etc` 实现。

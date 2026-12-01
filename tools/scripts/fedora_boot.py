@@ -93,7 +93,7 @@ def _uuid(mapping: dict) -> str:
 def kernel_arguments(backend) -> list[str]:
     """Rebuild storage arguments; only explicit hardware options survive Live."""
     from fedora_profile import selinux_disabled
-    from fedora_crypto import root_record
+    from fedora_crypto import root_record, swap_record
 
     if "live_kernel_cmdline" not in backend.state:
         backend.state["live_kernel_cmdline"] = Path("/proc/cmdline").read_text().strip()
@@ -113,6 +113,9 @@ def kernel_arguments(backend) -> list[str]:
     if encrypted:
         require(not selinux_disabled(backend.state), "Encrypted boot requires Fedora SELinux Enforcing.")
         arguments.append("rd.luks.uuid=luks-" + encrypted["uuid"])
+    encrypted_swap = swap_record(backend.state)
+    if encrypted_swap:
+        arguments.append("rd.luks.uuid=luks-" + encrypted_swap["uuid"])
     if root.get("fstype") == "btrfs":
         subvolumes = [option for option in root.get("options", "").split(",")
                       if option.startswith(("subvol=", "subvolid="))]
@@ -235,7 +238,7 @@ def _verify_bls(backend, relative: str, expected_arguments: list[str]) -> None:
 
 
 def install_kernels(backend) -> None:
-    from fedora_crypto import crypttab, root_record, verify_initramfs
+    from fedora_crypto import crypttab, root_record, swap_record, verify_initramfs
     from fedora_profile import selinux_disabled
     from fedora_system import verify_selinux_config
 
@@ -246,7 +249,7 @@ def install_kernels(backend) -> None:
         verify_selinux_config(backend.target, "enforcing")
         require(backend.path("etc/crypttab").is_file()
                 and backend.path("etc/crypttab").read_text() == crypttab(backend.state),
-                "Write the password-only encrypted root crypttab before generating initramfs.")
+                "Write the password-only encrypted-device crypttab before generating initramfs.")
     arguments = kernel_arguments(backend)
     options = " ".join(arguments)
     # Write the defaults before cmdline: Fedora's 20-grub.install compares their mtimes.
@@ -256,9 +259,13 @@ def install_kernels(backend) -> None:
                   + "GRUB_CMDLINE_LINUX=" + shlex.quote(options) + "\n")
     backend.write("etc/kernel/cmdline", options + "\n")
     # Use the target Fedora hostonly defaults. Only omit modules used by the Live medium.
+    dracut_modules = " crypt systemd-cryptsetup"
+    if encrypted and swap_record(backend.state):
+        dracut_modules += " resume"
     backend.write("etc/dracut.conf.d/90-fedora-dde-installer.conf",
                   'omit_dracutmodules+=" dmsquash-live livenet "\n'
-                  + ('add_dracutmodules+=" crypt systemd-cryptsetup "\ninstall_items+=" /etc/crypttab "\n' if encrypted else ""))
+                  + (f'add_dracutmodules+="{dracut_modules} "\ninstall_items+=" /etc/crypttab "\n'
+                     if encrypted else ""))
     machine_id = _machine_id(backend)
     images = _kernel_images(backend)
     default_version, default_image = next((item for item in images if "+debug" not in item[0]), images[0])

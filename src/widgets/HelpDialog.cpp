@@ -129,10 +129,10 @@ void SeniorTipDialog::setContentText()
                 ::QObject::tr("Btrfs by default; ext4 and XFS are also supported.\nRoot and /home share Btrfs space unless /home is separate.\n")
                 + ::QObject::tr("Size: At least %1\n").arg(rootSize));
     addHelpText(::QObject::tr("Swap (optional)"),
-                ::QObject::tr("zram provides swap by default. A linux-swap partition is optional and has no mount point."));
+                ::QObject::tr("zram provides swap by default. A linux-swap partition is optional and has no mount point. With LUKS2 it is encrypted using the same passphrase as the root filesystem."));
     addHelpText(::QObject::tr("System encryption (LUKS2)"),
-                ::QObject::tr("Keep /home and other personal data inside the encrypted root; separate data and swap partitions are not supported with encryption. /boot and the EFI System Partition remain unencrypted. A passphrase is required at every start.")
-                + "\n" + ::QObject::tr("Reserve an additional 32 MiB in the root partition for LUKS2 metadata."));
+                ::QObject::tr("Root and /home are encrypted; a separate swap partition uses the same passphrase. /boot and the EFI System Partition remain unencrypted. A passphrase is required at every start.")
+                + "\n" + ::QObject::tr("Reserve an additional 32 MiB for LUKS2 metadata in the root partition, and in an encrypted swap partition."));
 
 }
 
