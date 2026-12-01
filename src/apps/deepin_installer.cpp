@@ -116,7 +116,7 @@ int main(int argc, char* argv[]) {
     MainWindow w;
     w.setTranslator(&translator);
     app.installTranslator(&translator);
-    app.setApplicationDisplayName(::QObject::tr("Fedora DDE Remix Installer"));
+    app.setApplicationDisplayName(::QObject::tr("Fedora Remix DDE Installer"));
     app.installEventFilter(&w);
 
     // One interactive workflow: install, configure the mounted target, finish.
@@ -130,7 +130,7 @@ int main(int argc, char* argv[]) {
         if (!w.loadPlugins("fedora_dde_installer_plugins")) {
             DDialog dialog;
             dialog.setTitle(QObject::tr("The installer could not start"));
-            dialog.setMessage(QObject::tr("A required page or configuration is missing. Rebuild the Live image with the complete Fedora DDE Remix Installer package."));
+            dialog.setMessage(QObject::tr("A required page or configuration is missing. Rebuild the Live image with the complete Fedora Remix DDE Installer package."));
             dialog.setWordWrapMessage(true);
             dialog.addButton(QObject::tr("Close"));
             dialog.exec();

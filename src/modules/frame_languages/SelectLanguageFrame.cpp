@@ -165,7 +165,7 @@ SelectLanguageFrame::SelectLanguageFrame(QWidget *parent) :FramePluginInterface 
     hVerlayout->setContentsMargins(0, 0, 0, 0);
     rightHolder->setLayout(hVerlayout);
     m_versionLabel = new DLabel;
-    m_versionLabel->setText("Fedora DDE Remix Installer " + CommonFunc::getVersion());
+    m_versionLabel->setText("Fedora Remix DDE Installer " + CommonFunc::getVersion());
     m_versionLabel->adjustSize();
     m_versionLabel->setStyleSheet("font-size:12px; color: black; font-weight: lighter;");
     m_versionLabel->setAlignment(Qt::AlignmentFlag::AlignCenter);

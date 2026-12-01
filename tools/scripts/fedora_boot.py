@@ -250,7 +250,7 @@ def install_kernels(backend) -> None:
     arguments = kernel_arguments(backend)
     options = " ".join(arguments)
     # Write the defaults before cmdline: Fedora's 20-grub.install compares their mtimes.
-    backend.write("etc/default/grub", "GRUB_TIMEOUT=5\nGRUB_DISTRIBUTOR='Fedora DDE Remix'\n"
+    backend.write("etc/default/grub", "GRUB_TIMEOUT=5\nGRUB_DISTRIBUTOR='Fedora Remix DDE'\n"
                   "GRUB_DEFAULT=saved\nGRUB_DISABLE_SUBMENU=true\nGRUB_TERMINAL_OUTPUT=console\n"
                   "GRUB_DISABLE_RECOVERY=true\nGRUB_ENABLE_BLSCFG=true\n"
                   + "GRUB_CMDLINE_LINUX=" + shlex.quote(options) + "\n")
@@ -403,7 +403,7 @@ def install_bootloader(backend) -> None:
                 "Cannot identify the EFI partition.")
         if not backend.state.get("firmware_entry_created"):
             result = backend.run("efibootmgr", "--create", "--disk", disk, "--part", number,
-                                 "--label", "Fedora DDE Remix", "--loader", f"\\EFI\\fedora\\shim{suffix}.efi", check=False)
+                                 "--label", "Fedora Remix DDE", "--loader", f"\\EFI\\fedora\\shim{suffix}.efi", check=False)
             if result.returncode:
                 require(fallback_owned, "Firmware entry creation failed and another system owns or changed the UEFI fallback path.")
                 print("Firmware entry could not be written; the verified UEFI fallback loader is installed.", flush=True)

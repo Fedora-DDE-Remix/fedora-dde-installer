@@ -838,7 +838,7 @@ bool PartitionSeniorManager::checkPartition(QString &log)
             selected = true;
             selectedDevices.insert(device.key().device);
             if (!partition.cryptPassword.isEmpty() || partition.mountPoint == "/persistent") {
-                log = ::QObject::tr("Choose ordinary writable partitions for Fedora DDE Remix.");
+                log = ::QObject::tr("Choose ordinary writable partitions for Fedora Remix DDE.");
                 return false;
             }
             if (partition.isCrypt && (partition.mountPoint != "/" || !partition.isNeedFormat

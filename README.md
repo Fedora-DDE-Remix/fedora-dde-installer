@@ -1,16 +1,16 @@
-# Fedora DDE Remix Installer
+# Fedora Remix DDE Installer
 
-面向 **Fedora 45、x86_64 / aarch64** 的 Fedora DDE Remix 图形安装器，基于
+面向 **Fedora 45、x86_64 / aarch64** 的 Fedora Remix DDE 图形安装器，基于
 [deepin-installer-reborn](https://github.com/guanzi008/deepin-installer-reborn)
 改造，使用 Qt 6 和 DTK 6。软件包与可执行程序统一命名为
-`fedora-dde-installer`，界面、图标和安装幻灯片使用 Fedora DDE Remix 品牌。
+`fedora-dde-installer`，界面、图标和安装幻灯片使用 Fedora Remix DDE 品牌。
 
 本项目安装普通、可写的 Fedora 系统，使用 RPM/DNF 管理软件。原有 OSTree、
 不可变根文件系统和首次开机账户配置服务不再作为安装路径。
 
 ## 安装流程
 
-1. 在 Fedora DDE Remix Live 桌面启动安装器，选择语言和目标分区，确认安装。
+1. 在 Fedora Remix DDE Live 桌面启动安装器，选择语言和目标分区，确认安装。
 2. 校验并挂载原始只读 Live 镜像，按已确认的计划分区、写入系统。
 3. **保持当前 Live 会话，无需重启**，直接配置用户名、密码、主机名、键盘、
    时区和区域格式。账户和设置写入已安装的目标系统。
@@ -146,7 +146,7 @@ sudo dnf copr enable mozixun/Fedora-DDE-Remix
 sudo dnf builddep packaging/fedora-dde-installer.spec
 ```
 
-DTK 6 和 udisks2-qt6 开发包来自项目使用的 Fedora DDE Remix COPR。
+DTK 6 和 udisks2-qt6 开发包来自项目使用的 Fedora Remix DDE COPR。
 SPEC 中的依赖名称已与组织现有 RPM 定义核对；实际包是否可在目标 chroot 中解析，
 仍由构建结果确认。
 
@@ -196,7 +196,7 @@ SELinux 策略及文件标签、所需 `glibc-langpack-*`、kbd 键盘/字体数
 `ddm >= 0.5.0-5`；缺少可用 PAM 栈时仍会在分区前停止。
 
 Live 镜像需通过 Fedora dracut Live 启动路径启动，内核参数包含 `rd.live.image`
-或 `root=live:`。桌面中的“安装 Fedora DDE Remix”入口执行
+或 `root=live:`。桌面中的“安装 Fedora Remix DDE”入口执行
 `/usr/bin/fedora-dde-installer-launch`；启动器会准备本会话配置，然后打开安装界面。
 它使用 Live 镜像现有的 sudo 授权，或通过 polkit 请求认证，不额外创建免密规则。
 图形授权路径需要 Live 桌面提供 XWayland、`DISPLAY` 和对应显示认证信息。
@@ -243,4 +243,4 @@ ISO 自己的配置 RPM 仅新增 `/etc/pam.d/system-login`，接入 Fedora 的
 上游代码版权声明与 Git 历史保留。来源提交、改造范围和品牌说明见
 [UPSTREAM.md](UPSTREAM.md)，GPL 第 3 版许可文本见 [COPYING](COPYING)。
 `debian/copyright` 仅保留上游归属记录，旧 Debian 打包与维护脚本已移除。
-这是 Fedora DDE Remix 社区项目。
+这是 Fedora Remix DDE 社区项目。

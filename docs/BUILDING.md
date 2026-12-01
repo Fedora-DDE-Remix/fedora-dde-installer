@@ -1,8 +1,8 @@
-# Building Fedora DDE Remix Installer
+# Building Fedora Remix DDE Installer
 
 The supported packaging targets are Fedora 45 on x86_64 and aarch64. Build
 natively for each architecture. The graphical interface uses Qt 6 and DTK 6;
-the Fedora DDE Remix COPR supplies the matching desktop libraries.
+the Fedora Remix DDE COPR supplies the matching desktop libraries.
 
 The installer is an application for a prepared Live image. Building its RPM
 does not build an ISO or establish that a target disk can boot. Use the separate
@@ -109,7 +109,7 @@ qualification additionally requires the real installation jobs to pass.
 The common shared library uses the distribution's normal library directory
 (`/usr/lib64` on these Fedora architectures). Internal plugin class names remain
 compatible with the inherited plugin ABI; executable and installed application
-names use the new Fedora DDE Remix identity.
+names use the new Fedora Remix DDE identity.
 
 The desktop launcher uses the XWayland/XCB display path so the authorized root
 GUI can use the Live session's `DISPLAY` and `XAUTHORITY`. It does not create

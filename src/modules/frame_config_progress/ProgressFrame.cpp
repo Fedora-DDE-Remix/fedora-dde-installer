@@ -87,7 +87,7 @@ void ProgressFrame::showEvent(QShowEvent *event)
 void ProgressFrame::updateTs()
 {
     if (m_complete) {
-        m_titleLabel->setText(tr("Fedora DDE Remix is ready"));
+        m_titleLabel->setText(tr("Fedora Remix DDE is ready"));
         m_progLabel->setText(tr("Your account and system settings have been saved. You can restart now or continue using the live desktop."));
         m_actionButton->setText(tr("Restart Now"));
         m_secondaryButton->setText(tr("Continue Using Live Desktop"));

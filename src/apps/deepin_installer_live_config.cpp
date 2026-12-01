@@ -39,7 +39,7 @@ int main(int argc, char* argv[]) {
     DApplication::setAttribute(Qt::AA_Use96Dpi);
 
     DApplication app(argc, argv);
-    app.setApplicationDisplayName(::QObject::tr("Fedora DDE Remix Installer"));
+    app.setApplicationDisplayName(::QObject::tr("Fedora Remix DDE Installer"));
     app.setApplicationName("fedora-dde-installer-live-config");
 
     QFont font(app.font());

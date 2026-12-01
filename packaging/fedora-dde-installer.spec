@@ -1,7 +1,7 @@
 Name:           fedora-dde-installer
 Version:        0.3.0
-Release:        0.6%{?dist}
-Summary:        Fedora DDE Remix graphical Live installer
+Release:        0.7%{?dist}
+Summary:        Fedora Remix DDE graphical Live installer
 License:        GPL-3.0-or-later
 URL:            https://github.com/Fedora-DDE-Remix/fedora-dde-installer
 # Development snapshot. For a release, use an immutable tag archive instead.
@@ -78,7 +78,7 @@ Requires:       shim-aa64
 %endif
 
 %description
-A Qt 6 and DTK 6 installer for Fedora DDE Remix Live images. Installs a
+A Qt 6 and DTK 6 installer for Fedora Remix DDE Live images. Installs a
 regular writable Fedora system and configures the user account, hostname,
 timezone and keyboard in the same Live session before a user-initiated reboot.
 This package does not install a first-boot account wizard or an immutable
@@ -125,46 +125,49 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/%{name}.desktop
 %{_unitdir}/%{name}.service
 
 %changelog
-* Tue Dec 01 2026 Fedora DDE Remix contributors - 0.3.0-0.6
+* Tue Dec 01 2026 Fedora Remix DDE contributors - 0.3.0-0.7
+- Use the Fedora Remix DDE display name in the installer and its helpers.
+
+* Tue Dec 01 2026 Fedora Remix DDE contributors - 0.3.0-0.6
 - Exit the installer with the non-cancellable Qt exit path.
 - Refuse every quit request once installation has started.
 
-* Tue Dec 01 2026 Fedora DDE Remix contributors - 0.3.0-0.5
+* Tue Dec 01 2026 Fedora Remix DDE contributors - 0.3.0-0.5
 - Size the installer to the output and enter fullscreen after it is mapped.
 
-* Sun Nov 29 2026 Fedora DDE Remix contributors - 0.3.0-0.4
+* Sun Nov 29 2026 Fedora Remix DDE contributors - 0.3.0-0.4
 - Exclude zram swap from installation disks and keep single-disk encryption available.
 
-* Fri Nov 27 2026 Fedora DDE Remix contributors - 0.3.0-0.3
+* Fri Nov 27 2026 Fedora Remix DDE contributors - 0.3.0-0.3
 - Isolate installer mounts before mounting target filesystems and runtime binds.
 - Prevent target mounts leaking into Live service namespaces and holding LUKS open.
 
-* Fri Nov 27 2026 Fedora DDE Remix contributors - 0.3.0-0.2
+* Fri Nov 27 2026 Fedora Remix DDE contributors - 0.3.0-0.2
 - Require Fedora's systemd-cryptsetup executable through its actual file provider.
 - Keep the cryptsetup CLI and systemd-udev dependencies for encrypted installation.
 
-* Fri Nov 27 2026 Fedora DDE Remix contributors - 0.3.0-0.1
+* Fri Nov 27 2026 Fedora Remix DDE contributors - 0.3.0-0.1
 - Add password-only LUKS2 installation for Btrfs, ext4 and XFS roots.
 - Keep encryption secrets in sealed anonymous descriptors and reject plaintext data mounts.
 - Generate and verify crypttab and initramfs, and close owned mappings on completion.
 - Reserve encryption metadata while retaining payload-aware small-disk checks.
 
-* Thu Nov 26 2026 Fedora DDE Remix contributors - 0.2.2-0.1
+* Thu Nov 26 2026 Fedora Remix DDE contributors - 0.2.2-0.1
 - Replace conservative disk limits with payload-aware checks and a 12 GiB root floor.
 - Check retained filesystems before partitioning and actual free space before copying.
 
-* Mon Nov 23 2026 Fedora DDE Remix contributors - 0.2.1-0.1
+* Mon Nov 23 2026 Fedora Remix DDE contributors - 0.2.1-0.1
 - Support an explicit read-only image profile for the SELinux-disabled test ISO.
 - Validate the maintainer's DDM 5 password-login stack with an ISO-owned Fedora bridge.
 - Keep enforcing SELinux and direct Fedora PAM checks as the default policy.
 
-* Mon Nov 23 2026 Fedora DDE Remix contributors - 0.2.0-0.1
+* Mon Nov 23 2026 Fedora Remix DDE contributors - 0.2.0-0.1
 - Install a validated read-only Fedora Live base with Btrfs root/home and zram.
 - Use Fedora kernel-install, rescue hooks, dracut and EFI configuration tools.
 - Configure accounts and keyboards before final boot image generation.
 - Require package-owned Fedora DDM PAM and preserve payload SELinux policy.
 - Preserve existing homes, untouched disks and other systems' EFI fallback.
 
-* Sun Nov 22 2026 Fedora DDE Remix contributors - 0.1.0-0.1
+* Sun Nov 22 2026 Fedora Remix DDE contributors - 0.1.0-0.1
 - Initial Fedora 45 Qt 6 / DTK 6 installer adaptation.
 - Configure accounts in the installation session and use a writable root system.

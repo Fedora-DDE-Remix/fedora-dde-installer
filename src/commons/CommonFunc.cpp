@@ -702,7 +702,7 @@ OSType CommonFunc::getCurrentOs()
 
 QString CommonFunc::isNameDeepin()
 {
-    return QStringLiteral("Fedora DDE Remix");
+    return QStringLiteral("Fedora Remix DDE");
 }
 
 bool CommonFunc::getSettingsPolicy(QJsonDocument &policyDoc, QString &error)

@@ -1,6 +1,6 @@
 # Fedora 45 安装结果对齐记录
 
-本项目的目标是安装普通、可写、可由 RPM/DNF 正常维护的 Fedora DDE Remix。
+本项目的目标是安装普通、可写、可由 RPM/DNF 正常维护的 Fedora Remix DDE。
 0.2.0 按下面固定版本的 Fedora 实现修正当前后端，同时保留 DDE 界面和
 “写入系统后，在同一个 Live 会话中配置账户，再由用户决定何时重启”的流程。
 

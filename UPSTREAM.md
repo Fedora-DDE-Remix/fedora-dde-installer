@@ -1,6 +1,6 @@
 # Upstream and project identity
 
-Fedora DDE Remix Installer is maintained for the Fedora-DDE-Remix project.
+Fedora Remix DDE Installer is maintained for the Fedora-DDE-Remix project.
 Its executable and package name is `fedora-dde-installer`.
 
 The initial source is
@@ -16,7 +16,7 @@ deployment backend with a mutable Fedora installation backend. It uses one
 Live session for installation and post-install account configuration. It does
 not require a first-boot setup service to create the initial account.
 
-The Fedora DDE Remix name, the generated blue/cyan installer icon, the Fedora
+The Fedora Remix DDE name, the generated blue/cyan installer icon, the Fedora
 installation slides and project documentation identify this derivative.
 The old deepin/UOS distribution artwork and promotional slides are not shipped.
 Deepin component names such as DDE, DTK, DDM and Treeland continue to identify

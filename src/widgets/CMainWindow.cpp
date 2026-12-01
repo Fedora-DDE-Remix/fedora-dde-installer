@@ -373,7 +373,7 @@ void MainWindow::debugShell()
 
 void MainWindow::updateTs()
 {
-    const QString title = tr("Fedora DDE Remix Installer");
+    const QString title = tr("Fedora Remix DDE Installer");
     m_titleLabel->setText(title);
     setWindowTitle(title);
 }

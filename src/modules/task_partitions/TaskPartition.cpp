@@ -11,7 +11,7 @@
 bool TaskPartition::start()
 {
     QCommandLineParser parser;
-    parser.setApplicationDescription("Fedora DDE Remix partition helper");
+    parser.setApplicationDescription("Fedora Remix DDE partition helper");
     parser.addHelpOption();
     parser.addVersionOption();
     QCommandLineOption modeOption("m", "Partition mode: 0 full disk, 1 advanced, 6 custom.", "mode");

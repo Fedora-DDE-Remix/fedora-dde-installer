@@ -2328,16 +2328,16 @@ Create init backup cost more time.</source>
         <translation>安装器</translation>
     </message>
     <message>
-        <source>A required page or configuration is missing. Rebuild the Live image with the complete Fedora DDE Remix Installer package.</source>
-        <translation>缺少必需的页面或配置。请使用完整的 Fedora DDE Remix 安装器软件包重新制作 Live 镜像。</translation>
+        <source>A required page or configuration is missing. Rebuild the Live image with the complete Fedora Remix DDE Installer package.</source>
+        <translation>缺少必需的页面或配置。请使用完整的 Fedora Remix DDE 安装器软件包重新制作 Live 镜像。</translation>
     </message>
     <message>
         <source>Choose a supported filesystem on an ordinary writable partition.</source>
         <translation>请在普通可写分区上选择支持的文件系统。</translation>
     </message>
     <message>
-        <source>Choose ordinary writable partitions for Fedora DDE Remix.</source>
-        <translation>请为 Fedora DDE Remix 选择普通可写分区。</translation>
+        <source>Choose ordinary writable partitions for Fedora Remix DDE.</source>
+        <translation>请为 Fedora Remix DDE 选择普通可写分区。</translation>
     </message>
     <message>
         <source>Close</source>
@@ -2352,8 +2352,8 @@ Create init backup cost more time.</source>
         <translation>请创建独立的 ext4 /boot 分区，并选择格式化。</translation>
     </message>
     <message>
-        <source>Fedora DDE Remix Installer</source>
-        <translation>Fedora DDE Remix 安装器</translation>
+        <source>Fedora Remix DDE Installer</source>
+        <translation>Fedora Remix DDE 安装器</translation>
     </message>
     <message>
         <source>Finishing system configuration...</source>
@@ -2650,8 +2650,8 @@ Root and /home share Btrfs space unless /home is separate.
 <context>
     <name>MainWindow</name>
     <message>
-        <source>Fedora DDE Remix Installer</source>
-        <translation>Fedora DDE Remix 安装器</translation>
+        <source>Fedora Remix DDE Installer</source>
+        <translation>Fedora Remix DDE 安装器</translation>
     </message>
 </context>
 <context>
@@ -2677,8 +2677,8 @@ Root and /home share Btrfs space unless /home is separate.
         <translation>修改设置</translation>
     </message>
     <message>
-        <source>Fedora DDE Remix is ready</source>
-        <translation>Fedora DDE Remix 已准备就绪</translation>
+        <source>Fedora Remix DDE is ready</source>
+        <translation>Fedora Remix DDE 已准备就绪</translation>
     </message>
     <message>
         <source>Restart Now</source>
@@ -2732,16 +2732,16 @@ Root and /home share Btrfs space unless /home is separate.
         <translation>安装后设置用户名、密码、计算机名称和地区。</translation>
     </message>
     <message>
-        <source>Fedora DDE Remix</source>
-        <translation>Fedora DDE Remix</translation>
+        <source>Fedora Remix DDE</source>
+        <translation>Fedora Remix DDE</translation>
     </message>
     <message>
         <source>Fedora Linux with the Deepin desktop environment.</source>
         <translation>搭载 Deepin 桌面环境的 Fedora Linux。</translation>
     </message>
     <message>
-        <source>Installing Fedora DDE Remix</source>
-        <translation>正在安装 Fedora DDE Remix</translation>
+        <source>Installing Fedora Remix DDE</source>
+        <translation>正在安装 Fedora Remix DDE</translation>
     </message>
     <message>
         <source>Keep this window open while the system is copied to your disk.</source>

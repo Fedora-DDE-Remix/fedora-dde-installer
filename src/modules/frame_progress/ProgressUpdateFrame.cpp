@@ -132,9 +132,9 @@ void ProgressUpdateFrame::updateTS()
 {
     m_promptLabel->setText(tr("After the system is installed, you will create your account here without restarting."));
     m_mapProTrans = {
-        {"01", {tr("Fedora DDE Remix"), tr("Fedora Linux with the Deepin desktop environment.")}},
+        {"01", {tr("Fedora Remix DDE"), tr("Fedora Linux with the Deepin desktop environment.")}},
         {"02", {tr("A familiar desktop"), tr("Your applications and settings, together in DDE.")}},
         {"03", {tr("Your account comes next"), tr("Choose your username, password, computer name and region after installation.")}}
     };
-    setAnimationsTitle(tr("Installing Fedora DDE Remix"), tr("Keep this window open while the system is copied to your disk."));
+    setAnimationsTitle(tr("Installing Fedora Remix DDE"), tr("Keep this window open while the system is copied to your disk."));
 }
