@@ -148,9 +148,9 @@ void FramePluginInterface::initTitleButton()
 
 void FramePluginInterface::quitInstaller()
 {
-    if (!CommonFunc::installWorkflow().canChangePartitions())
+    if (!CommonFunc::installWorkflow().canExit())
         return;
     QuitInstallDialog quitDialog;
     if (quitDialog.exec() == QDialog::Accepted)
-        QCoreApplication::quit();
+        QCoreApplication::exit(0);
 }

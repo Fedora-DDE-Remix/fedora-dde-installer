@@ -10,7 +10,7 @@
 #include <QHBoxLayout>
 #include <QDebug>
 #include <QStackedWidget>
-#include <QApplication>
+#include <QCoreApplication>
 #include <QScreen>
 #include <DMessageManager>
 
@@ -60,7 +60,9 @@ void ProgressFailedFrame::showSaveLogSlot()
 
 void ProgressFailedFrame::installFailedSlot()
 {
-    QCoreApplication::quit();
+    if (!CommonFunc::installWorkflow().canExit())
+        return;
+    QCoreApplication::exit(0);
 }
 
 void ProgressFailedFrame::initUI()

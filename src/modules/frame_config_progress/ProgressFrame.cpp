@@ -2,7 +2,7 @@
 #include "CommonFunc.h"
 #include "HooksManager.h"
 
-#include <QApplication>
+#include <QCoreApplication>
 #include <QLabel>
 #include <QProgressBar>
 #include <QPushButton>
@@ -69,7 +69,8 @@ ProgressFrame::ProgressFrame(QWidget *parent)
     connect(m_actionButton, &QPushButton::clicked, this, &ProgressFrame::actionClicked);
     connect(m_secondaryButton, &QPushButton::clicked, this, [this] {
         if (m_complete) {
-            QApplication::quit();
+            if (CommonFunc::installWorkflow().canExit())
+                QCoreApplication::exit(0);
         } else if (!m_running && CommonFunc::installWorkflow().canEditUser()) {
             Q_EMIT back();
         }

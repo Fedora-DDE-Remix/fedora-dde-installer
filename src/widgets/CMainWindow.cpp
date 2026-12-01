@@ -123,6 +123,15 @@ void MainWindow::showInstallerFullScreen()
 
 bool MainWindow::eventFilter(QObject *watched, QEvent *event)
 {
+    // QCoreApplication::quit() is cancellable in Qt 6 and normally arrives as
+    // QEvent::Quit. Refuse it outright while the installation owns the target,
+    // even if the quit request did not come from the in-page close button.
+    if (event->type() == QEvent::Quit
+            && !CommonFunc::installWorkflow().canExit()) {
+        qInfo() << "Ignoring quit request while the installation is active";
+        return true;
+    }
+
     if (m_fullScreenOnExpose && event->type() == QEvent::Expose) {
         QWindow *surface = windowHandle();
         if (surface && watched == surface && surface->isExposed()) {

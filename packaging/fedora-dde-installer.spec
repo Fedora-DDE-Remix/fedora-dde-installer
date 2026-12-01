@@ -1,6 +1,6 @@
 Name:           fedora-dde-installer
 Version:        0.3.0
-Release:        0.5%{?dist}
+Release:        0.6%{?dist}
 Summary:        Fedora DDE Remix graphical Live installer
 License:        GPL-3.0-or-later
 URL:            https://github.com/Fedora-DDE-Remix/fedora-dde-installer
@@ -125,6 +125,10 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/%{name}.desktop
 %{_unitdir}/%{name}.service
 
 %changelog
+* Tue Dec 01 2026 Fedora DDE Remix contributors - 0.3.0-0.6
+- Exit the installer with the non-cancellable Qt exit path.
+- Refuse every quit request once installation has started.
+
 * Tue Dec 01 2026 Fedora DDE Remix contributors - 0.3.0-0.5
 - Size the installer to the output and enter fullscreen after it is mapped.
 

@@ -35,6 +35,16 @@ public:
     }
     bool canRestart() const { return m_stage == Stage::Complete; }
     bool canChangePartitions() const { return m_stage == Stage::Selection; }
+    // Leaving the installer is only allowed before partitioning, after the
+    // target has been finalized, or after a failed installation has stopped.
+    // Never while hooks are running or a target is still mounted for account
+    // configuration, because exiting would abandon that live session.
+    bool canExit() const
+    {
+        return m_stage == Stage::Selection
+                || m_stage == Stage::Complete
+                || m_stage == Stage::InstallFailed;
+    }
 
 private:
     bool change(Stage expected, Stage next)
