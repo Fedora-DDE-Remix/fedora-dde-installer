@@ -1,4 +1,4 @@
-"""Safe backend tests: all external commands are recorded fakes, never executed."""
+"""Backend tests with recorded commands and synthetic process output."""
 
 import contextlib
 import sys
@@ -79,6 +79,10 @@ class FakeRunner:
         if check and code:
             raise backend.InstallError("Simulated unsuccessful command")
         return subprocess.CompletedProcess(argv, code, output, "")
+
+    def copy_with_progress(self, argv, report_percent):
+        self.run(argv)
+        report_percent(100)
 
 
 class ValidationTests(unittest.TestCase):
@@ -194,7 +198,9 @@ class WorkflowTests(unittest.TestCase):
 
     def test_configures_target_without_reboot_and_clears_credentials(self):
         password = self.config.get("DI_PASSWORD")
-        self.backend.configure()
+        with mock.patch.object(self.backend, "progress", wraps=self.backend.progress) as report:
+            self.backend.configure()
+        self.assertEqual([call.args[0] for call in report.call_args_list], [3, 12, 30, 48, 58, 74, 82, 86, 94])
         account_call = next(call for call in self.runner.calls if call[0][-1] == "chpasswd")
         self.assertEqual(account_call[0][:2], ["chroot", str(self.target)])
         self.assertEqual(account_call[1], "alice:" + password + "\n")
@@ -372,6 +378,13 @@ class WorkflowTests(unittest.TestCase):
 
 
 class RunnerTests(unittest.TestCase):
+    def test_copy_progress_handles_carriage_returns_and_errors(self):
+        percentages = []
+        code = 'print("\\r      20,000  10%  4.00MB/s\\r     178,000  89%  4.00MB/s"); raise SystemExit(23)'
+        with self.assertRaisesRegex(backend.InstallError, "exit 23"):
+            backend.Runner().copy_with_progress([sys.executable, "-c", code], percentages.append)
+        self.assertEqual(percentages, [10, 89])
+
     def test_secret_process_disables_rlimit_and_piped_core_handlers(self):
         libc = mock.Mock()
         libc.prctl.return_value = 0

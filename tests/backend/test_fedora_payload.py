@@ -42,6 +42,11 @@ class PayloadRunner:
         output = json.dumps({"filesystems": [self.filesystem]}) if args[0] == "findmnt" else ""
         return subprocess.CompletedProcess(args, 0, output, "")
 
+    def copy_with_progress(self, args, report_percent):
+        self.run(args)
+        for percent in (0, 25, 50, 25, 100):
+            report_percent(percent)
+
 
 class PayloadTests(unittest.TestCase):
     def setUp(self):
@@ -135,11 +140,15 @@ class PayloadTests(unittest.TestCase):
         for relative in ("boot/efi/EFI/fedora", "boot/grub2", "etc/sysconfig", "usr/lib/grub"):
             (self.source / relative).mkdir(parents=True)
         self.write("root/package-owned", "preserve")
-        payload.copy_payload(self.backend)
+        with patch.object(self.backend, "progress", wraps=self.backend.progress) as report:
+            payload.copy_payload(self.backend)
+        self.assertEqual([call.args[0] for call in report.call_args_list], [22, 34, 59])
         calls = [call for call in self.runner.calls if call[0] == "rsync"]
         self.assertEqual(len(calls), 5)
         main = calls[0]
         for flag in ("-aHAX", "--numeric-ids", "--one-file-system"):
+            self.assertIn(flag, main)
+        for flag in ("--info=progress2", "--outbuf=N", "--no-inc-recursive"):
             self.assertIn(flag, main)
         for path in ("/etc/machine-id", "/etc/machine-info", "/home/liveuser/***", "/boot/loader/***", "/boot/efi/***"):
             self.assertIn("--exclude=" + path, main)

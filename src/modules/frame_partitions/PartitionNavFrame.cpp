@@ -48,7 +48,6 @@ PartitionNavFrame::PartitionNavFrame(QWidget *parent):
     m_fullDiskPartitionBnt = new OptionButton(0, this);
     m_fullDiskPartitionBnt->setFocusPolicy(Qt::FocusPolicy::TabFocus);
     m_fullDiskPartitionBnt->setObjectName(FULLDISK_PARTTION_BTN);
-    m_fullDiskPartitionBnt->setFixedWidth(gpartitionBntWidth);
     m_fullDiskPartitionBnt->setMinimumHeight(setItemHeight());
     m_fullDiskPartitionBnt->setIcon(CommonFunc::renderSVG(":/images/icon_overall.svg", btnIconSize));
     initBtnConnect(*m_fullDiskPartitionBnt);
@@ -56,7 +55,6 @@ PartitionNavFrame::PartitionNavFrame(QWidget *parent):
     m_customPartitionBnt = new OptionButton(0, this);
     m_customPartitionBnt->setFocusPolicy(Qt::FocusPolicy::TabFocus);
     m_customPartitionBnt->setObjectName(CUSTOM_PARTTION_BTN);
-    m_customPartitionBnt->setFixedWidth(gpartitionBntWidth);
     m_customPartitionBnt->setMinimumHeight(setItemHeight());
     m_customPartitionBnt->setIcon(CommonFunc::renderSVG(":/images/icon_custom.svg", btnIconSize));
     //m_customPartitionBnt->setVisible(false);
@@ -66,21 +64,19 @@ PartitionNavFrame::PartitionNavFrame(QWidget *parent):
     m_seniorPartitionBnt = new OptionButton(0, this);
     m_seniorPartitionBnt->setFocusPolicy(Qt::FocusPolicy::TabFocus);
     m_seniorPartitionBnt->setObjectName(SENIOR_PARTTION_BTN);
-    m_seniorPartitionBnt->setFixedWidth(gpartitionBntWidth);
     m_seniorPartitionBnt->setMinimumHeight(setItemHeight());
     m_seniorPartitionBnt->setIcon(CommonFunc::renderSVG(":/images/icon_advanced.svg", btnIconSize));
     initBtnConnect(*m_seniorPartitionBnt);
 
     m_partLabel = new DLabel;
-    m_partLabel->setFixedWidth(gpartitionBntWidth);
     DFontSizeManager::instance()->bind(m_partLabel, DFontSizeManager::T6, QFont::DemiBold);
     QVBoxLayout *optionButtonLayout = new QVBoxLayout;
     optionButtonLayout->setSpacing(CommonFunc::isBigScreen() ? gitemSpacing : glayoutSpacing);
-    optionButtonLayout->setContentsMargins(0, 0, 0, 0);
-    optionButtonLayout->addWidget(m_partLabel, 0, Qt::AlignHCenter);
-    optionButtonLayout->addWidget(m_fullDiskPartitionBnt, 0, Qt::AlignHCenter);
-    optionButtonLayout->addWidget(m_customPartitionBnt, 0, Qt::AlignHCenter);
-    optionButtonLayout->addWidget(m_seniorPartitionBnt, 0, Qt::AlignHCenter);
+    optionButtonLayout->setContentsMargins(24, 0, 24, 0);
+    optionButtonLayout->addWidget(m_partLabel);
+    optionButtonLayout->addWidget(m_fullDiskPartitionBnt);
+    optionButtonLayout->addWidget(m_customPartitionBnt);
+    optionButtonLayout->addWidget(m_seniorPartitionBnt);
     QWidget *optionButtonWidget = new QWidget;
     optionButtonWidget->setLayout(optionButtonLayout);
 
@@ -147,17 +143,17 @@ PartitionNavFrame::PartitionNavFrame(QWidget *parent):
     scrollAreaContentLayout->setSpacing(0);
     scrollAreaContentLayout->addWidget(m_imgSelect, 0, Qt::AlignHCenter);
     scrollAreaContentLayout->addSpacing(CommonFunc::isBigScreen() ? 20 : 10);
-    scrollAreaContentLayout->addWidget(optionButtonWidget, 0, Qt::AlignHCenter);
+    scrollAreaContentLayout->addWidget(optionButtonWidget);
     scrollAreaContentLayout->addStretch();
 
     m_scrollAreaContentWidget = new QWidget;
     m_scrollAreaContentWidget->setLayout(scrollAreaContentLayout);
     QScrollArea *scrollArea = new QScrollArea;
     scrollArea->setFrameShape(QFrame::NoFrame);
-    scrollArea->setMaximumWidth(gpartitionBntWidth + 20);
+    scrollArea->setWidgetResizable(true);
     scrollArea->setWidget(m_scrollAreaContentWidget);
 
-    mainpageLayout->addWidget(scrollArea, 0, Qt::AlignHCenter);
+    mainpageLayout->addWidget(scrollArea, 1);
     m_mainPage->setLayout(mainpageLayout);
 
     // 主布局

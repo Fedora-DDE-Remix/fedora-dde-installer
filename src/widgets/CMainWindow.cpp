@@ -42,11 +42,12 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow (parent),
 void MainWindow::initUI()
 {
     QWidget *centerWidget = new QWidget;
-    QVBoxLayout *main_layout = new QVBoxLayout(this);
+    QVBoxLayout *main_layout = new QVBoxLayout(centerWidget);
     main_layout->setContentsMargins(0, 0, 0, 0);
     main_layout->setSpacing(0);
     //head
-    QHBoxLayout *headLayout = new QHBoxLayout;
+    m_headerLayout = new QHBoxLayout;
+    auto *headLayout = m_headerLayout;
     headLayout->setContentsMargins(60, 0, 60, 0);
     QWidget *logoWidget = new QWidget;
     QVBoxLayout *logoLayout = new QVBoxLayout;
@@ -96,19 +97,30 @@ void MainWindow::initUI()
     m_pageWidgets->setFixedWidth(CommonFunc::getShowSize().width());
     bottomLayout->addWidget(m_pageWidgets, 0, Qt::AlignCenter);
     connect(m_pluginWidget, &QStackedWidget::currentChanged, m_pageWidgets, &PageIndicator::setCurrentPage);
+    connect(m_pluginWidget, &QStackedWidget::currentChanged, this, &MainWindow::setPluginSize);
     //
     main_layout->addLayout(headLayout);
     main_layout->addLayout(midLayout);
     main_layout->addLayout(bottomLayout);
-    centerWidget->setLayout(main_layout);
     setCentralWidget(centerWidget);
     updateTs();
 }
 
 void MainWindow::setPluginSize()
 {
-    m_pluginWidget->setFixedSize(CommonFunc::getShowSize());
-    m_pageWidgets->setFixedWidth(CommonFunc::getShowSize().width());
+    QSize pageSize = CommonFunc::getShowSize();
+    if (m_framePartition && m_pluginWidget->currentWidget() == m_framePartition) {
+        if (const QScreen *output = screen()) {
+            const QSize displaySize = output->size();
+            const int headerAndFooter = m_headerLayout->sizeHint().height() + m_pageWidgets->height();
+            pageSize.setWidth(qBound(1, displaySize.width() - 48, 1200));
+            pageSize.setHeight(qBound(1, displaySize.height() - headerAndFooter - 24, 840));
+        }
+    }
+    if (m_pluginWidget->maximumSize() != pageSize) {
+        m_pluginWidget->setFixedSize(pageSize);
+        m_pageWidgets->setFixedWidth(pageSize.width());
+    }
 }
 
 void MainWindow::showInstallerFullScreen()
@@ -234,6 +246,8 @@ void MainWindow::changeEvent(QEvent *event)
 void MainWindow::resizeEvent(QResizeEvent *event)
 {
     QMainWindow::resizeEvent(event);
+    if (m_framePartition)
+        setPluginSize();
 }
 
 void MainWindow::initTranslator(const QString &locale)

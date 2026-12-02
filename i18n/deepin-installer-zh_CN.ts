@@ -2360,8 +2360,8 @@ Create init backup cost more time.</source>
         <translation>正在完成系统配置…</translation>
     </message>
     <message>
-        <source>Installing the bootloader and system settings...</source>
-        <translation>正在安装引导程序并配置系统…</translation>
+        <source>Configuring the installed system...</source>
+        <translation>正在配置已安装的系统…</translation>
     </message>
     <message>
         <source>Legacy BIOS installation requires a GPT or MBR partition table.</source>
@@ -2765,8 +2765,24 @@ Root and /home share Btrfs space unless /home is separate.
         <translation>配置进度</translation>
     </message>
     <message>
-        <source>Configuring the installed system and finishing the installation. Keep this window open.</source>
-        <translation>正在配置已安装的系统并完成安装。请保持此窗口打开。</translation>
+        <source>Creating and securing your account...</source>
+        <translation>正在创建并设置账户…</translation>
+    </message>
+    <message>
+        <source>Saving language, keyboard and regional settings...</source>
+        <translation>正在保存语言、键盘和区域设置…</translation>
+    </message>
+    <message>
+        <source>Preparing the kernel and bootloader...</source>
+        <translation>正在准备内核和引导文件…</translation>
+    </message>
+    <message>
+        <source>Finalizing the installed system...</source>
+        <translation>正在完成系统配置…</translation>
+    </message>
+    <message>
+        <source>Unmounting the installed system...</source>
+        <translation>正在卸载已安装的系统…</translation>
     </message>
     <message>
         <source>Continue Using Live Desktop</source>

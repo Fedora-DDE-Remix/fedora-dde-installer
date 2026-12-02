@@ -17,17 +17,11 @@
 #include "EncryptionPasswordDialog.h"
 #include "EncryptionSecret.h"
 #include <QLabel>
-#include <QFontMetrics>
 #include <QHBoxLayout>
 #include <QPushButton>
 #include <QHeaderView>
 #include <QScreen>
-
-static int wrappedLabelHeight(const QLabel *label, int width)
-{
-    const QFontMetrics metrics(label->font());
-    return metrics.boundingRect(QRect(0, 0, width, 10000), Qt::TextWordWrap, label->text()).height() + 4;
-}
+#include <QScrollArea>
 
 SeniorPartitionFrame::SeniorPartitionFrame(QWidget *parent):PartitionFrameBase(parent)
 {
@@ -109,46 +103,35 @@ SeniorPartitionFrame::SeniorPartitionFrame(QWidget *parent):PartitionFrameBase(p
     btnLayout->addSpacing(gitemSpacing);
 
     m_tableView = new SeniorPartationListView(this);
-    m_tableView->setFixedWidth(CommonFunc::isBigScreen() ? 980 : 680);
-    // The encryption explanation is added below the list.  Let the table give
-    // up height on 700x500 screens instead of clipping the explanation.
-    m_tableView->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Ignored);
-    m_tableView->setMinimumHeight(80);
-    m_model = new ItemModel;
+    m_tableView->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+    m_tableView->setMinimumHeight(100);
+    m_model = new ItemModel(this);
     m_tableView->setModel(m_model);
     QHeaderView *pHeaderView = m_tableView->header();
-    pHeaderView->setSectionResizeMode(QHeaderView::Stretch);
-    pHeaderView->setSectionResizeMode(0, QHeaderView::Fixed);
-    pHeaderView->setSectionResizeMode(1, QHeaderView::Fixed);
-    pHeaderView->setSectionResizeMode(2, QHeaderView::Fixed);
-    pHeaderView->setSectionResizeMode(3, QHeaderView::Fixed);
-    pHeaderView->setSectionResizeMode(4, QHeaderView::Fixed);
+    pHeaderView->setStretchLastSection(false);
+    pHeaderView->setSectionResizeMode(QHeaderView::Fixed);
+    pHeaderView->setSectionResizeMode(0, QHeaderView::Stretch);
     pHeaderView->setDefaultSectionSize(36);
 
-    m_tableView->setColumnWidth(0, CommonFunc::isBigScreen() ? seniorPartationInstall::kColumnWidth_0 : seniorPartationInstall::kColumnWidthSmall_0);
     m_tableView->setColumnWidth(1, CommonFunc::isBigScreen() ? seniorPartationInstall::kColumnWidth_1 : seniorPartationInstall::kColumnWidthSmall_1);
     m_tableView->setColumnWidth(2, CommonFunc::isBigScreen() ? seniorPartationInstall::kColumnWidth_2 : seniorPartationInstall::kColumnWidthSmall_2);
     m_tableView->setColumnWidth(3, CommonFunc::isBigScreen() ? seniorPartationInstall::kColumnWidth_3 : seniorPartationInstall::kColumnWidthSmall_3);
     m_tableView->setColumnWidth(4, CommonFunc::isBigScreen() ? seniorPartationInstall::kColumnWidth_4 : seniorPartationInstall::kColumnWidthSmall_4);
-    QHBoxLayout *viewLayout = new QHBoxLayout;
-    viewLayout->setContentsMargins(0, 0, 0, 0);
-    viewLayout->addStretch();
-    viewLayout->addWidget(m_tableView);
-    viewLayout->addStretch();
-
     QVBoxLayout *listLayout = new QVBoxLayout;
     listLayout->setContentsMargins(0, 0, 0, 0);
-    listLayout->setSpacing(0);
-    listLayout->addSpacing(glayoutSpacing);
+    listLayout->setSpacing(8);
 
     m_encryptRoot = new DCheckBox(this);
     m_encryptionTip = new DLabel(this);
+    m_encryptionTip->setTextFormat(Qt::PlainText);
+    m_encryptionTip->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Minimum);
     m_encryptionTip->setWordWrap(true);
-    m_encryptionTip->setFixedWidth(CommonFunc::isBigScreen() ? 860 : 620);
-    m_encryptionTip->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    m_encryptionTip->setAlignment(Qt::AlignLeading | Qt::AlignTop);
     m_encryptionTip->hide();
-    listLayout->addWidget(m_encryptRoot, 0, Qt::AlignHCenter);
-    listLayout->addWidget(m_encryptionTip, 0, Qt::AlignHCenter);
+    listLayout->addLayout(btnLayout);
+    listLayout->addWidget(m_tableView, 1);
+    listLayout->addWidget(m_encryptRoot, 0, Qt::AlignLeading);
+    listLayout->addWidget(m_encryptionTip);
     connect(m_encryptRoot, &DCheckBox::toggled, this, [this](bool checked) {
         m_encryptionTip->setVisible(checked);
         EncryptionSecret::clear();
@@ -158,10 +141,6 @@ SeniorPartitionFrame::SeniorPartitionFrame(QWidget *parent):PartitionFrameBase(p
             updateInstallInfo(PartitionSeniorManager::instance()->getSystemPartitionInfo(), {});
         }
     });
-    listLayout->addLayout(btnLayout);
-    listLayout->addSpacing(glayoutSpacing);
-    listLayout->addLayout(viewLayout);
-    listLayout->addSpacing(glayoutSpacing);
 
     connect(m_model, &ItemModel::signalPartitionAdd, this, [=](const SPartitionInfo &partinfo) {
         SDeviceInfo dev = PartitionSeniorManager::instance()->findDev(partinfo.device);
@@ -303,19 +282,13 @@ SeniorPartitionFrame::SeniorPartitionFrame(QWidget *parent):PartitionFrameBase(p
 
     m_tipLabel = new DLabel(this);
     m_tipLabel->setAlignment(Qt::AlignCenter);
-    m_tipLabel->setFixedWidth(600);
-    m_tipLabel->setMinimumHeight(40);
+    m_tipLabel->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Minimum);
     m_tipLabel->setWordWrap(true);
+    m_tipLabel->hide();
     DPalette pe = m_tipLabel->palette();
     pe.setColor(DPalette::WindowText, QColor("#FF7400"));
     m_tipLabel->setBackgroundRole(DPalette::Window);
     m_tipLabel->setPalette(pe);
-
-    QHBoxLayout *tipsLayout = new QHBoxLayout;
-    tipsLayout->setContentsMargins(0, 0, 0, 0);
-    tipsLayout->addStretch();
-    tipsLayout->addWidget(m_tipLabel);
-    tipsLayout->addStretch();
 
     // 确认按钮
     m_nextBtn = new DSuggestButton(this);
@@ -368,18 +341,23 @@ SeniorPartitionFrame::SeniorPartitionFrame(QWidget *parent):PartitionFrameBase(p
         m_helpShowDialog->hide();
     });
 
-    // 主布局
-    QWidget *partitionWidget = new QWidget;
-    QVBoxLayout *partitionLayout = new QVBoxLayout;
+    auto *body = new QWidget;
+    auto *bodyLayout = new QVBoxLayout(body);
+    bodyLayout->setContentsMargins(24, 0, 24, 0);
+    bodyLayout->addLayout(titleLayout);
+    bodyLayout->addLayout(listLayout, 1);
+    bodyLayout->addWidget(m_tipLabel);
+
+    auto *scrollArea = new QScrollArea;
+    scrollArea->setFrameShape(QFrame::NoFrame);
+    scrollArea->setWidgetResizable(true);
+    scrollArea->setWidget(body);
+
+    auto *partitionWidget = new QWidget;
+    auto *partitionLayout = new QVBoxLayout(partitionWidget);
     partitionLayout->setContentsMargins(0, 0, 0, 0);
-    partitionLayout->setSpacing(0);
-    partitionLayout->addLayout(titleLayout);
-    partitionLayout->addLayout(listLayout);
-    partitionLayout->addSpacing(glayoutSpacing);
-    partitionLayout->addLayout(tipsLayout);
-    partitionLayout->addSpacing(glayoutSpacing);
+    partitionLayout->addWidget(scrollArea, 1);
     partitionLayout->addLayout(okLayout);
-    partitionWidget->setLayout(partitionLayout);
 
     QVBoxLayout *mainlayout = new QVBoxLayout;
     mainlayout->setContentsMargins(0, 0, 0, 0);
@@ -404,7 +382,7 @@ void SeniorPartitionFrame::updateInstallInfo(const QMap<SDeviceInfo, QList<SPart
 void SeniorPartitionFrame::updateTips(const QString &text)
 {
     m_tipLabel->setText(text);
-    m_tipLabel->setFixedHeight(qMax(40, wrappedLabelHeight(m_tipLabel, m_tipLabel->width())));
+    m_tipLabel->setVisible(!text.isEmpty());
 }
 
 void SeniorPartitionFrame::setFormatDisk(const SDeviceInfo &dev)
@@ -464,9 +442,6 @@ void SeniorPartitionFrame::updateTs()
     m_nextBtn->setText(::QObject::tr("Next"));
     m_encryptRoot->setText(::QObject::tr("Encrypt the root filesystem (LUKS2)"));
     m_encryptionTip->setText(::QObject::tr("Root and /home are encrypted with LUKS2; a separate swap partition uses the same passphrase. /boot and the EFI System Partition stay unencrypted. You will enter the passphrase at every start."));
-    const int tipWidth = CommonFunc::isBigScreen() ? 860 : 620;
-    m_encryptionTip->setFixedWidth(tipWidth);
-    m_encryptionTip->setFixedHeight(wrappedLabelHeight(m_encryptionTip, tipWidth));
     m_helpShowDialog->updateTs();
     m_lvmFrame->updateTs();
 }

@@ -91,7 +91,6 @@ private:
     SDeviceInfo m_dev;
     bool m_autoDecrypt = false;
 
-    QWidget *m_contentWidget = Q_NULLPTR;
 };
 
 #endif // FULLDISKPARTITIONFRAME_H
