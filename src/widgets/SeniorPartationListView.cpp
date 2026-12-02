@@ -406,7 +406,7 @@ QList<SDataInfo> ItemModel::toSDataInfo(QMap<SDeviceInfo, QList<SPartitionInfo>>
     QMap<SDeviceInfo, QList<SPartitionInfo>>::iterator deviceiter;
     for (deviceiter = devs.begin(); deviceiter != devs.end(); ++deviceiter) {
         SDataInfo devData;
-        devData.name = deviceiter.key().name;
+        devData.name = deviceiter.key().name.isEmpty() ? deviceiter.key().device : deviceiter.key().name;
         devData.device = deviceiter.key().device;
         devData.size = deviceiter.key().size;
         devData.fileSystem = deviceiter.key().filesystem;
