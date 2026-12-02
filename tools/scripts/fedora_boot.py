@@ -283,13 +283,19 @@ def install_kernels(backend) -> None:
     backend.chroot("grub2-editenv", "/boot/grub2/grubenv", "create")
     backend.chroot("grub2-editenv", "/boot/grub2/grubenv", "set", "blsdir=/loader/entries", "kernelopts=" + options)
     installed = []
-    for version, source in images:
+    # Report completed kernel operations across the configuration stage's
+    # 58–73% range. The backend reports 74% after rescue and default checks.
+    total_steps = 3 * len(images)
+    for index, (version, source) in enumerate(images):
+        completed = 3 * index
         backend.chroot("depmod", "-a", version)
         if source.name == "vmlinuz-dtbloader.efi":
             # A signed dtbloader can be detected as an EFI image by the dracut
             # hook. Provide its external initrd before Fedora's 95-set-boot-entry check.
             backend.chroot("dracut", "--force", f"/boot/initramfs-{version}.img", version, capture=False)
+        backend.progress(58 + 15 * (completed + 1) // total_steps)
         backend.chroot("kernel-install", "add", version, "/" + str(source.relative_to(backend.target)), capture=False)
+        backend.progress(58 + 15 * (completed + 2) // total_steps)
         # Match Anaconda's final recreation after configuration. This also avoids
         # keeping a pre-generated module-directory initrd copied by the hook.
         backend.chroot("dracut", "--force", f"/boot/initramfs-{version}.img", version, capture=False)
@@ -299,6 +305,7 @@ def install_kernels(backend) -> None:
         verify_initramfs(backend, f"boot/initramfs-{version}.img")
         if version not in installed:
             installed.append(version)
+        backend.progress(58 + 15 * (completed + 3) // total_steps)
     # dracut-config-rescue's 51 hook owns rescue creation and its BLS entry.
     # A zero exit code without those files must never count as an installed system.
     _verify_bls(backend, f"boot/loader/entries/{machine_id}-0-rescue.conf", arguments)

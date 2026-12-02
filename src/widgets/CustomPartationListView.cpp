@@ -105,11 +105,14 @@ DataDelegate::DataDelegate(QObject *parent)
 
 void DataDelegate::paint(QPainter *painter, const QStyleOptionViewItem &option, const QModelIndex &index) const
 {
-    QStyleOptionViewItem newoption = option;
-
-    QItemDelegate::paint(painter, newoption, index);
+    QItemDelegate::paint(painter, option, index);
+    painter->save();
 
     QFontMetrics fm(option.widget->font());
+    const QRect &cell = option.rect;
+    const int textX = cell.left() + customPartationInstall::kColunmOffset;
+    const int textY = cell.top() + customPartationInstall::kColunmVerticalOffset;
+    const int textWidth = qMax(0, cell.width() - customPartationInstall::kFirstColunmOffset);
 
     QJsonObject jsonObj = index.data().toJsonObject();
     bool isDev = jsonObj.value(ISDEV).toBool();
@@ -119,78 +122,54 @@ void DataDelegate::paint(QPainter *painter, const QStyleOptionViewItem &option, 
     bool isMergeVG= jsonObj.value(ISMERGEVG).toBool();
 
     if (index.column() == 0) {
-        newoption.rect.setLeft(customPartationInstall::kFirstColunmOffset);
+        const int iconX = cell.left() + customPartationInstall::kFirstColunmOffset;
         QString strDeviceName = jsonObj.value(ITEMDEVICENAME).toString();
         QRect rec = fm.boundingRect(strDeviceName);
         if (isDev || isVG) {
-            newoption.rect.setLeft(customPartationInstall::kFirstColunmOffset - 10);
+            const int deviceX = iconX - 10;
             double showSize = jsonObj.value(ITEMUSESIZE).toVariant().toDouble();
             int offset = !index.row() ? customPartationInstall::kFirstRowOffset : customPartationInstall::kFirstRowOffsetSmall;
             QString showUnit = CommonFunc::showSizeUnit(showSize);
             QString strDeviceSize = fm.elidedText(QString("%1%2").arg(QString::number(showSize), showUnit), Qt::ElideMiddle, customPartationInstall::kNoIconRowLen);
-            painter->drawText(newoption.rect.x(), offset + newoption.rect.y(), strDeviceName);
+            painter->drawText(deviceX, offset + cell.top(), strDeviceName);
             painter->setPen(QPen(QColor("#0081FF")));
-            painter->drawText(newoption.rect.x() + rec.width() + customPartationInstall::kFirstColunmTextOffset, offset + newoption.rect.y(), strDeviceSize);
+            painter->drawText(deviceX + rec.width() + customPartationInstall::kFirstColunmTextOffset, offset + cell.top(), strDeviceSize);
         } else {
             QPixmap pixIcon(CommonFunc::loadSvgImage(jsonObj.value(ITEMICON).toString(),  customPartationInstall::kIconWidth, customPartationInstall::kIconHeight));
-            painter->drawPixmap(newoption.rect.x(), customPartationInstall::kIconVerticalOffset + newoption.rect.y(),  customPartationInstall::kIconWidth, customPartationInstall::kIconHeight, pixIcon);
-            strDeviceName = fm.elidedText(strDeviceName, Qt::ElideMiddle, CommonFunc::isBigScreen() ?
-                            (customPartationInstall::kColumnWidth_0 - customPartationInstall::kFirstColunmOffset - customPartationInstall::kIconWidth - customPartationInstall::kFirstColunmSpace * 3)
-                                                                                                    : (customPartationInstall::kColumnWidthSmall_0 - customPartationInstall::kFirstColunmOffset - customPartationInstall::kIconWidth - customPartationInstall::kFirstColunmSpace * 3));
-            painter->drawText(customPartationInstall::kFirstColunmOffset + customPartationInstall::kIconWidth + customPartationInstall::kFirstColunmSpace, customPartationInstall::kColunmVerticalOffset + newoption.rect.y(), strDeviceName);
+            painter->drawPixmap(iconX, cell.top() + customPartationInstall::kIconVerticalOffset, customPartationInstall::kIconWidth, customPartationInstall::kIconHeight, pixIcon);
+            const int nameWidth = qMax(0, textWidth - customPartationInstall::kIconWidth - customPartationInstall::kFirstColunmSpace * 3);
+            strDeviceName = fm.elidedText(strDeviceName, Qt::ElideMiddle, nameWidth);
+            painter->drawText(iconX + customPartationInstall::kIconWidth + customPartationInstall::kFirstColunmSpace, textY, strDeviceName);
         }
     }
 
     if (index.column() == 1) {
-        newoption.rect.setLeft((CommonFunc::isBigScreen() ? customPartationInstall::kColumnWidth_0 : customPartationInstall::kColumnWidthSmall_0) + customPartationInstall::kColunmOffset);
         if (!isDev && !isVG) {
             double showSize = jsonObj.value(ITEMUSESIZE).toVariant().toDouble();
             QString showUnit = CommonFunc::showSizeUnit(showSize);
-            QString strUseSize= fm.elidedText(QString("%1%2").arg(QString::number(showSize), showUnit), Qt::ElideMiddle,
-                                              CommonFunc::isBigScreen() ?
-                                                  (customPartationInstall::kColumnWidth_1 - customPartationInstall::kFirstColunmOffset)
-                                                                                                                                                   : (customPartationInstall::kColumnWidthSmall_1 - customPartationInstall::kFirstColunmOffset));
-            painter->drawText(newoption.rect.x(), customPartationInstall::kColunmVerticalOffset + newoption.rect.y(), strUseSize);
+            QString strUseSize = fm.elidedText(QString("%1%2").arg(QString::number(showSize), showUnit), Qt::ElideMiddle, textWidth);
+            painter->drawText(textX, textY, strUseSize);
         }
     }
 
     if (index.column() == 2) {
-        newoption.rect.setLeft((CommonFunc::isBigScreen() ? (customPartationInstall::kColumnWidth_0 + customPartationInstall::kColumnWidth_1)
-                                                          : (customPartationInstall::kColumnWidthSmall_0 + customPartationInstall::kColumnWidthSmall_1)) + customPartationInstall::kColunmOffset);
-        QString strFileSystem = fm.elidedText(jsonObj.value(ITEMFILESYSTEM).toString(), Qt::ElideMiddle,
-                                              CommonFunc::isBigScreen() ?
-                                                  (customPartationInstall::kColumnWidth_2 - customPartationInstall::kFirstColunmOffset)
-                                                                                                                                   : (customPartationInstall::kColumnWidthSmall_2 - customPartationInstall::kFirstColunmOffset));
-        painter->drawText(newoption.rect.x(), customPartationInstall::kColunmVerticalOffset + newoption.rect.y(), strFileSystem);
+        QString strFileSystem = fm.elidedText(jsonObj.value(ITEMFILESYSTEM).toString(), Qt::ElideMiddle, textWidth);
+        painter->drawText(textX, textY, strFileSystem);
     }
 
     if (index.column() == 3) {
-        newoption.rect.setLeft((CommonFunc::isBigScreen() ? (customPartationInstall::kColumnWidth_0 + customPartationInstall::kColumnWidth_1 + customPartationInstall::kColumnWidth_2)
-                                                          : (customPartationInstall::kColumnWidthSmall_0 +customPartationInstall:: kColumnWidthSmall_1 + customPartationInstall::kColumnWidthSmall_2)) + customPartationInstall::kColunmOffset);
-        QString strMountPoint = fm.elidedText(jsonObj.value(ITEMMOUNTPOINT).toString(), Qt::ElideMiddle,
-                                              CommonFunc::isBigScreen() ?
-                                                  (customPartationInstall::kColumnWidth_3 - customPartationInstall::kFirstColunmOffset)
-                                                                                                                                   : (customPartationInstall::kColumnWidthSmall_3 - customPartationInstall::kFirstColunmOffset));
-        painter->drawText(newoption.rect.x(), customPartationInstall::kColunmVerticalOffset + newoption.rect.y(), strMountPoint);
+        QString strMountPoint = fm.elidedText(jsonObj.value(ITEMMOUNTPOINT).toString(), Qt::ElideMiddle, textWidth);
+        painter->drawText(textX, textY, strMountPoint);
     }
 
     if (index.column() == 4) {
-        newoption.rect.setLeft((CommonFunc::isBigScreen() ?
-                                    (customPartationInstall::kColumnWidth_0 + customPartationInstall::kColumnWidth_1 + customPartationInstall::kColumnWidth_2 + customPartationInstall::kColumnWidth_3)
-                                                          : (customPartationInstall::kColumnWidthSmall_0 + customPartationInstall::kColumnWidthSmall_1 + customPartationInstall::kColumnWidthSmall_2 + customPartationInstall::kColumnWidthSmall_3)) + customPartationInstall::kColunmOffset);
         painter->setPen(QPen(QColor("#FF7400")));
-        QString strInstallTag= fm.elidedText(jsonObj.value(ITEMINSTALLTAG).toString(), Qt::ElideMiddle,
-                                             CommonFunc::isBigScreen() ?
-                                              (customPartationInstall::kColumnWidth_4 - customPartationInstall::kFirstColunmOffset)
-                                                                                                                                  : (customPartationInstall::kColumnWidthSmall_4 - customPartationInstall::kFirstColunmOffset));
-        int textOffset = CommonFunc::isBigScreen() ? customPartationInstall::kColunmOffset_4 : 0;
-        painter->drawText(newoption.rect.x() + textOffset, customPartationInstall::kColunmVerticalOffset + newoption.rect.y(), strInstallTag);
+        const int textOffset = CommonFunc::isBigScreen() ? customPartationInstall::kColunmOffset_4 : 0;
+        QString strInstallTag = fm.elidedText(jsonObj.value(ITEMINSTALLTAG).toString(), Qt::ElideMiddle, qMax(0, textWidth - textOffset));
+        painter->drawText(textX + textOffset, textY, strInstallTag);
     }
 
     if (index.column() == 5) {
-        newoption.rect.setLeft((CommonFunc::isBigScreen() ?
-                                    (customPartationInstall::kColumnWidth_0 + customPartationInstall::kColumnWidth_1 + customPartationInstall::kColumnWidth_2 + customPartationInstall::kColumnWidth_3 + customPartationInstall::kColumnWidth_4)
-                                                          : (customPartationInstall::kColumnWidthSmall_0 + customPartationInstall::kColumnWidthSmall_1 + customPartationInstall::kColumnWidthSmall_2 + customPartationInstall::kColumnWidthSmall_3 + customPartationInstall::kColumnWidthSmall_4)) + customPartationInstall::kColunmOffset);
         if (!isDev && !isLV) {
             QStringList opts = {};
             if (isVG) {
@@ -204,7 +183,7 @@ void DataDelegate::paint(QPainter *painter, const QStyleOptionViewItem &option, 
                 }
             }
 
-            QMap<EOpeartType, QRect> actions = getItemActionRect(newoption.rect, opts);
+            QMap<EOpeartType, QRect> actions = getItemActionRect(cell, opts);
             QMap<QString, QPixmap> icons = getActionPixmap(opts);
             for (auto iAction : actions.keys()) {
                 if (!isMergeVG) {
@@ -220,7 +199,6 @@ void DataDelegate::paint(QPainter *painter, const QStyleOptionViewItem &option, 
         }
     }
 
-    painter->save();
     painter->restore();
 }
 
@@ -331,7 +309,7 @@ QList<SDataInfo> DataModel::toSDataInfo(QMap<SDeviceInfo, QList<SPartitionInfo>>
     QMap<SDeviceInfo, QList<SPartitionInfo>>::iterator deviceiter;
     for (deviceiter = devs.begin(); deviceiter != devs.end(); ++deviceiter) {
         SDataInfo devData;
-        devData.name = deviceiter.key().name;
+        devData.name = deviceiter.key().name.isEmpty() ? deviceiter.key().device : deviceiter.key().name;
         devData.device = deviceiter.key().device;
         devData.size = deviceiter.key().size;
         devData.fileSystem = deviceiter.key().filesystem;
@@ -782,13 +760,9 @@ void CustomPartationListView::mouseMoveEvent(QMouseEvent *event)
             strName = ::QObject::tr("free");
         }
 
-#if QT_VERSION >= QT_VERSION_CHECK(5, 15, 0)
-        if (fm.horizontalAdvance(strName) > (CommonFunc::isBigScreen() ? (customPartationInstall::kColumnWidth_0 - customPartationInstall::kFirstColunmOffset - customPartationInstall::kIconWidth - customPartationInstall::kFirstColunmSpace * 3)
-                                                           : (customPartationInstall::kColumnWidthSmall_0 - customPartationInstall::kFirstColunmOffset - customPartationInstall::kIconWidth - customPartationInstall::kFirstColunmSpace * 3))) {
-#else
-        if (fm.width(strName) > (CommonFunc::isBigScreen() ? (customPartationInstall::kColumnWidth_0 - customPartationInstall::kFirstColunmOffset - customPartationInstall::kIconWidth - customPartationInstall::kFirstColunmSpace * 3)
-                                                           : (customPartationInstall::kColumnWidthSmall_0 - customPartationInstall::kFirstColunmOffset - customPartationInstall::kIconWidth - customPartationInstall::kFirstColunmSpace * 3))) {
-#endif
+        const int nameWidth = visualRect(index).width() - customPartationInstall::kFirstColunmOffset
+                              - customPartationInstall::kIconWidth - customPartationInstall::kFirstColunmSpace * 3;
+        if (fm.horizontalAdvance(strName) > nameWidth) {
             QToolTip::showText(QCursor::pos(), strName, this, this->rect(), customPartationInstall::kTooltipTime);
         }
     }

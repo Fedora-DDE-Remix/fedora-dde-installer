@@ -1,6 +1,6 @@
 Name:           fedora-dde-installer
 Version:        0.3.0
-Release:        0.10%{?dist}
+Release:        0.11%{?dist}
 Summary:        Fedora Remix DDE graphical Live installer
 License:        GPL-3.0-or-later
 URL:            https://github.com/Fedora-DDE-Remix/fedora-dde-installer
@@ -125,6 +125,11 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/%{name}.desktop
 %{_unitdir}/%{name}.service
 
 %changelog
+* Wed Dec 02 2026 Fedora Remix DDE contributors - 0.3.0-0.11
+- Align partition row text with the current column geometry.
+- Show the device path when a disk does not report a name.
+- Report completed kernel steps during account configuration.
+
 * Wed Dec 02 2026 Fedora Remix DDE contributors - 0.3.0-0.10
 - Expand the partition pages and keep encryption instructions readable.
 - Separate the completion actions and show copy and configuration progress.
