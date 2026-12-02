@@ -27,6 +27,9 @@ class BootConfig:
     def get(self, key, default=""):
         return self.values.get(key, default)
 
+    def set(self, key, value):
+        self.values[key] = value
+
 
 class BootRunner:
     """Model the artifacts written by Fedora's external hooks, without running them."""
@@ -197,7 +200,9 @@ class FedoraBootTests(unittest.TestCase):
 
     def test_encrypted_boot_and_rescue_use_luks_uuid_and_verified_crypt_initramfs(self):
         identifier = self.encrypted_root()
-        self.prepare_boot()
+        with patch.object(self.backend, "progress", wraps=self.backend.progress) as report:
+            self.prepare_boot()
+        self.assertEqual([call.args[0] for call in report.call_args_list], [63, 68, 73])
         for name in (TEST_KERNEL, "0-rescue"):
             contents = (self.target / f"boot/loader/entries/{TEST_MACHINE_ID}-{name}.conf").read_text()
             self.assertIn("root=UUID=aaaa-bbbb", contents)

@@ -128,6 +128,7 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/%{name}.desktop
 * Wed Dec 02 2026 Fedora Remix DDE contributors - 0.3.0-0.11
 - Align partition row text with the current column geometry.
 - Show the device path when a disk does not report a name.
+- Report completed kernel steps during account configuration.
 
 * Wed Dec 02 2026 Fedora Remix DDE contributors - 0.3.0-0.10
 - Expand the partition pages and keep encryption instructions readable.
