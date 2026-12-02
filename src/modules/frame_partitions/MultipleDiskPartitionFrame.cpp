@@ -35,8 +35,6 @@
 
 Q_DECLARE_METATYPE(SDeviceInfo)
 
-static const int CENTER_WIDTH = 600;
-
 MultipleDiskPartitionFrame::MultipleDiskPartitionFrame(QWidget *parent):PartitionFrameBase(parent)
 {
     // 标题栏
@@ -47,12 +45,12 @@ MultipleDiskPartitionFrame::MultipleDiskPartitionFrame(QWidget *parent):Partitio
     m_sizeEditDialog = new SizeEditDialog;
 
     auto tipLayout = new QHBoxLayout;
-    tipLayout->setAlignment(Qt::AlignCenter);
-    tipLayout->addWidget(m_tipLabel);
+    tipLayout->setContentsMargins(24, 0, 24, 0);
     m_tipLabel = new DLabel(this);
     tipLayout->addWidget(m_tipLabel);
     m_tipLabel->setIndent(10);
     m_tipLabel->setAlignment(Qt::AlignCenter);
+    m_tipLabel->setWordWrap(true);
     m_tipLabel->setForegroundRole(DPalette::TextWarning);
 
     // 确认按钮
@@ -448,10 +446,9 @@ void MultipleDiskPartitionFrame::updateSystemDiskStatus()
 
 void MultipleDiskPartitionFrame::initContent()
 {
-    m_devInfoListModel = new QStandardItemModel;
+    m_devInfoListModel = new QStandardItemModel(this);
     //
     m_labelSys = new DLabel;
-    m_labelSys->setFixedWidth(CENTER_WIDTH);
     m_labelSys->setIndent(10);
     //disk listview
     m_sysDevView = new QListView;
@@ -462,11 +459,11 @@ void MultipleDiskPartitionFrame::initContent()
                        "border-radius:5px;"
                        "border-color:rgb(1, 128, 255)"
                        "}");
-    m_sysDevView->setFixedSize(CENTER_WIDTH + 10, 170);
+    m_sysDevView->setMinimumHeight(170);
+    m_sysDevView->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     m_sysDevView->setSpacing(5);
     m_sysDevView->setIconSize(QSize(56, 56));
     m_sysDevView->setFrameShape(QFrame::NoFrame);
-    m_sysDevView->setSizeAdjustPolicy(QAbstractScrollArea::AdjustToContents);
     m_sysDevView->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_sysDevView->setSelectionMode(QAbstractItemView::SingleSelection);
     m_sysDevView->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
@@ -477,7 +474,7 @@ void MultipleDiskPartitionFrame::initContent()
     m_sysDevView->setItemDelegate(new MultiDiskDelegate);
     //data disk
     DFrame *dataFrame = new DFrame;
-    dataFrame->setFixedSize(CENTER_WIDTH, 60);
+    dataFrame->setMinimumHeight(60);
     dataFrame->hide();
     dataFrame->setLineWidth(0);
     dataFrame->setBackgroundRole(DPalette::ItemBackground);
@@ -491,10 +488,8 @@ void MultipleDiskPartitionFrame::initContent()
     dataLayout->addWidget(m_dataDevCombo, 0, Qt::AlignRight);
     //
     m_labelMode = new DLabel;
-    m_labelMode->setFixedWidth(CENTER_WIDTH);
     m_labelMode->setIndent(10);
     DFrame *modeFrame = new DFrame;
-    modeFrame->setFixedWidth(CENTER_WIDTH);
     modeFrame->hide();
     m_labelMode->hide();
     modeFrame->setMinimumHeight(60);
@@ -534,7 +529,6 @@ void MultipleDiskPartitionFrame::initContent()
     modeLayout->addWidget(m_btnKeepData, 0, Qt::AlignRight);
     m_modeTip_1 = new DTipLabel;
     m_modeTip_1->setAlignment(Qt::AlignLeft);
-    m_modeTip_1->setFixedWidth(CENTER_WIDTH);
     m_modeTip_1->setMinimumHeight(40);
     m_modeTip_1->setIndent(10);
     m_modeTip_1->setWordWrap(true);
@@ -542,7 +536,6 @@ void MultipleDiskPartitionFrame::initContent()
 
     m_modeTip_2 = new DTipLabel;
     m_modeTip_2->setAlignment(Qt::AlignLeft);
-    m_modeTip_2->setFixedWidth(CENTER_WIDTH);
     m_modeTip_2->setMinimumHeight(40);
     m_modeTip_2->setIndent(10);
     m_modeTip_2->setWordWrap(true);
@@ -550,7 +543,6 @@ void MultipleDiskPartitionFrame::initContent()
 
     m_modeTip_3 = new DTipLabel;
     m_modeTip_3->setAlignment(Qt::AlignLeft);
-    m_modeTip_3->setFixedWidth(CENTER_WIDTH);
     m_modeTip_3->setMinimumHeight(40);
     m_modeTip_3->setIndent(10);
     m_modeTip_3->setWordWrap(true);
@@ -558,7 +550,6 @@ void MultipleDiskPartitionFrame::initContent()
 
     m_modeTip_4 = new DTipLabel;
     m_modeTip_4->setAlignment(Qt::AlignLeft);
-    m_modeTip_4->setFixedWidth(CENTER_WIDTH);
     m_modeTip_4->setMinimumHeight(40);
     m_modeTip_4->setIndent(10);
     m_modeTip_4->setWordWrap(true);
@@ -566,39 +557,31 @@ void MultipleDiskPartitionFrame::initContent()
 
     m_modeTip_5 = new DTipLabel;
     m_modeTip_5->setAlignment(Qt::AlignLeft);
-    m_modeTip_5->setFixedWidth(CENTER_WIDTH);
     m_modeTip_5->setMinimumHeight(40);
     m_modeTip_5->setIndent(10);
     m_modeTip_5->setWordWrap(true);
     m_modeTip_5->setVisible(false);
 
-    QVBoxLayout *subContent = new QVBoxLayout;
-    subContent->setContentsMargins(0, 0, 0, 0);
-    subContent->setSpacing(0);
-    subContent->addWidget(m_labelSys, 0, Qt::AlignHCenter);
-    subContent->addSpacing(10);
-    subContent->addWidget(m_sysDevView, 0, Qt::AlignHCenter);
-    subContent->addSpacing(20);
-    subContent->addWidget(dataFrame, 0, Qt::AlignHCenter);
-    subContent->addSpacing(20);
-    subContent->addWidget(m_labelMode, 0, Qt::AlignHCenter);
-    subContent->addSpacing(10);
-    subContent->addWidget(modeFrame, 0, Qt::AlignHCenter);
-    subContent->addSpacing(10);
-    subContent->addWidget(m_modeTip_1, 0, Qt::AlignHCenter);
-    subContent->addWidget(m_modeTip_2, 0, Qt::AlignHCenter);
-    subContent->addWidget(m_modeTip_3, 0, Qt::AlignHCenter);
-    subContent->addWidget(m_modeTip_4, 0, Qt::AlignHCenter);
-    subContent->addWidget(m_modeTip_5, 0, Qt::AlignHCenter);
-    subContent->addStretch();
+    auto *content = new QWidget;
+    auto *subContent = new QVBoxLayout(content);
+    subContent->setContentsMargins(24, 0, 24, 0);
+    subContent->setSpacing(12);
+    subContent->addWidget(m_labelSys);
+    subContent->addWidget(m_sysDevView, 1);
+    subContent->addWidget(dataFrame);
+    subContent->addWidget(m_labelMode);
+    subContent->addWidget(modeFrame);
+    subContent->addWidget(m_modeTip_1);
+    subContent->addWidget(m_modeTip_2);
+    subContent->addWidget(m_modeTip_3);
+    subContent->addWidget(m_modeTip_4);
+    subContent->addWidget(m_modeTip_5);
 
     QScrollArea *scrollArea = new QScrollArea;
     scrollArea->setFrameShape(QFrame::NoFrame);
-    scrollArea->setMaximumWidth(CENTER_WIDTH + 20);
-    m_contentWidget = new QWidget;
-    m_contentWidget->setLayout(subContent);
-    scrollArea->setWidget(m_contentWidget);
-    m_mainlayout->addWidget(scrollArea, 0, Qt::AlignHCenter);
+    scrollArea->setWidgetResizable(true);
+    scrollArea->setWidget(content);
+    m_mainlayout->addWidget(scrollArea, 1);
 }
 
 void MultipleDiskPartitionFrame::setControlEnable()
@@ -735,7 +718,6 @@ void MultipleDiskPartitionFrame::updateTs()
             }
         }
 
-    m_contentWidget->adjustSize();
 }
 
 void MultipleDiskPartitionFrame::showEvent(QShowEvent *event)

@@ -9,6 +9,7 @@
 #include <QTranslator>
 
 class QPushButton;
+class QHBoxLayout;
 class ListWidget;
 class QStackedLayout;
 class QStackedWidget;
@@ -61,6 +62,7 @@ private:
     bool m_pluginsLoaded = false;
     bool m_fullScreenOnExpose = false;
     QLabel *m_titleLabel;
+    QHBoxLayout *m_headerLayout;
     QStackedWidget *m_pluginWidget;
     PageIndicator *m_pageWidgets;
     ListWidget *listWidget = nullptr;

@@ -10,6 +10,8 @@ retained on failure so a failed account step never becomes a successful install.
 from __future__ import annotations
 
 import argparse
+from collections import deque
+from collections.abc import Callable
 import ctypes
 import hashlib
 import json
@@ -188,14 +190,18 @@ def validate_account(values: dict[str, str]) -> dict[str, str]:
 
 
 class Runner:
-    def run(self, argv: list[str], *, input_text: str | None = None, check: bool = True,
-            capture: bool = True) -> subprocess.CompletedProcess:
-        # Never log input_text: chpasswd receives the password only through stdin.
+    @staticmethod
+    def command_environment() -> dict[str, str]:
         env = dict(os.environ, LC_ALL="C", LANG="C", SYSTEMD_OFFLINE="1",
                    PATH="/usr/sbin:/usr/bin:/sbin:/bin")
         for key in ("LD_PRELOAD", "LD_LIBRARY_PATH", "PYTHONPATH", "PYTHONHOME", "BASH_ENV", "ENV", "FEDORA_DDE_CRYPT_FD"):
             env.pop(key, None)
-        result = subprocess.run(argv, input=input_text, text=True, encoding="utf-8", env=env,
+        return env
+
+    def run(self, argv: list[str], *, input_text: str | None = None, check: bool = True,
+            capture: bool = True) -> subprocess.CompletedProcess:
+        # Never log input_text: chpasswd receives the password only through stdin.
+        result = subprocess.run(argv, input=input_text, text=True, encoding="utf-8", env=self.command_environment(),
                                 stdout=subprocess.PIPE if capture else None,
                                 stderr=subprocess.PIPE if capture else None, check=False)
         if check and result.returncode:
@@ -203,6 +209,28 @@ class Runner:
             detail = "" if input_text is not None else (result.stderr or "").strip()[-1500:]
             raise InstallError(f"{Path(argv[0]).name} failed (exit {result.returncode}). {detail}".strip())
         return result
+
+    def copy_with_progress(self, argv: list[str], report_percent: Callable[[int], None]) -> None:
+        diagnostics = deque(maxlen=12)
+        # Universal newlines separate the carriage-return updates from rsync.
+        with subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                              text=True, encoding="utf-8", errors="replace",
+                              env=self.command_environment()) as process:
+            try:
+                for line in process.stdout:
+                    match = re.match(r"^\s*[0-9][0-9,]*\s+([0-9]{1,3})%\s", line)
+                    if match:
+                        report_percent(min(100, int(match[1])))
+                    elif line.strip():
+                        diagnostics.append(line.rstrip())
+                        print(line.rstrip(), flush=True)
+            except BaseException:
+                process.terminate()
+                raise
+            status = process.wait()
+        if status:
+            detail = "\n".join(diagnostics)[-1500:]
+            raise InstallError(f"{Path(argv[0]).name} failed (exit {status}). {detail}".strip())
 
 
 class Config:
@@ -639,9 +667,11 @@ class Backend:
         self.verify_target()
         self.save("system-configuring")
         self.write_fstab()
+        self.progress(66)
         self.bind_runtime()
         self.clean_live_settings()
         self.configure_fedora_pam()
+        self.progress(75)
         require(self.path("usr/lib/systemd/system/ddm.service").is_file(), "The Fedora Live image must include the DDM desktop.")
         for service in ("gdm.service", "sddm.service", "lightdm.service"):
             self.run("systemctl", "--root", str(self.target), "disable", service, check=False)
@@ -655,7 +685,7 @@ class Backend:
         self.verify_target()
         self.save("awaiting-user")
         self.config.set("DI_TARGET_STAGE", "awaiting-user")
-        self.progress(90)
+        self.progress(98)
         print("System files are installed. The target remains mounted for account configuration.", flush=True)
 
     def configure(self) -> None:
@@ -668,12 +698,15 @@ class Backend:
         if self.state["phase"] == "finalizing":
             for key in SECRET_KEYS:
                 self.config.set(key, "")
+            self.progress(94)
             return  # Filesystems may already be unmounted; only cleanup remains.
         self.verify_target()
         if self.state["phase"] == "user-configured":
             for key in SECRET_KEYS:
                 self.config.set(key, "")
+            self.progress(94)
             return
+        self.progress(3)
         keys = ("DI_USERNAME", "DI_PASSWORD", "DI_HOSTNAME", "DI_LOCALE", "DI_TIMEZONE", "DI_LAYOUT",
                 "DI_LAYOUT_VARIANT", "DI_PASSWORD_ENCRYPTION_CONFIG", "DI_REGION_FORMAT_LOCALE",
                 "DI_REGION_FORMAT_LOCALE_SET")
@@ -700,6 +733,7 @@ class Backend:
         home = self.path(f"home/{user}")
         require(not home.is_symlink(), "The selected user's home directory must not be a symbolic link.")
         self.save("configuring-user")
+        self.progress(12)
         existing = self.chroot("getent", "passwd", user, check=False)
         require(existing.returncode != 0 or self.state.get("user") == user or user == self.state.get("live_user"),
                 "That account already exists in the image; choose another username.")
@@ -739,6 +773,7 @@ class Backend:
         self.chroot("chage", "-d", "", user)
         self.chroot("passwd", "--lock", "root")
         self.chroot("chage", "-d", "", "root")
+        self.progress(30)
         self.write("etc/hostname", account["hostname"] + "\n")
         # Fedora's nss-myhostname resolves the configured hostname. Preserve
         # packaged/custom aliases rather than replacing hosts with a new table.
@@ -765,6 +800,7 @@ class Backend:
                    + 'EndSection\n')
         self.write("etc/sudoers.d/90-fedora-dde-admin", "%wheel ALL=(ALL) ALL\n", 0o440)
         self.chroot("visudo", "--check")
+        self.progress(48)
         settings = ("[User]\nSystemAccount=false\n" + f"Language={account['locale']}\n"
                     + f"XSession={session}\nSession={session}\nSessionType=wayland\n")
         self.write(f"var/lib/AccountsService/users/{user}", settings, 0o600)
@@ -779,17 +815,21 @@ class Backend:
         reconfigure = self.path("etc/reconfigSys")
         if reconfigure.is_file() or reconfigure.is_symlink():
             reconfigure.unlink()
+        self.progress(58)
         # The final initramfs must include the chosen console layout and locale.
         # These steps are retryable and leave the Live session and mounts intact.
         self.install_kernels()
+        self.progress(74)
         self.install_bootloader()
+        self.progress(82)
         self.remove_installer_from_target()
+        self.progress(86)
         self.relabel()
         self.save("user-configured")
         for key in SECRET_KEYS:
             self.config.set(key, "")
         self.config.set("DI_TARGET_STAGE", "user-configured")
-        self.progress(95)
+        self.progress(94)
 
     def remove_installer_from_target(self) -> None:
         # The process and hooks run from the Live source, so removing the copied
@@ -873,6 +913,7 @@ class Backend:
             self.save()
         self.run("sync")
         self.save("finalizing")
+        self.progress(96)
         # Only mounts made by this backend are released. Never use lazy/forced
         # unmount, swapoff -a, or kill processes belonging to the Live desktop.
         for mountpoint in list(reversed(self.state["owned_mounts"])):
@@ -880,6 +921,7 @@ class Backend:
                 self.run("umount", "--recursive", mountpoint)
             self.state["owned_mounts"].remove(mountpoint)
             self.save()
+        self.progress(98)
         close_owned_mappers(self)
         self.save("finalized")
         self.config.set("DI_TARGET_STAGE", "complete")

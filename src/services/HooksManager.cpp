@@ -5,6 +5,7 @@
 
 #include <QThread>
 #include <QDebug>
+#include <QSettings>
 #include <QTimer>
 
 HooksManager *HooksManager::m_instance = nullptr;
@@ -92,14 +93,19 @@ void HooksManager::startInstall()
 
 QString HooksManager::getProgressStatus()
 {
-    return CommonFunc::getInstallStatus(CommonFunc::getSettingsInt("DI_INSTALLER_STATUS"));
+    return CommonFunc::getInstallStatus(m_progress);
 }
 
 void HooksManager::updateProgress()
 {
     if (!m_started)
         return;
-    // Never claim completion from a timer; only successful hooks finish a stage.
-    m_progress = qBound(0, CommonFunc::getSettingsInt("DI_INSTALLER_STATUS"), 99);
-    Q_EMIT progress(m_progress);
+    QSettings settings(CommonFunc::getSystemEnv(DI_CONFIG_FILE_ENV), QSettings::IniFormat);
+    settings.sync(); // The backend writes progress from a separate process.
+    // Only a successful hook group may reach 100%.
+    const int current = qBound(0, settings.value("DI_INSTALLER_STATUS", 0).toInt(), 99);
+    if (current > m_progress) {
+        m_progress = current;
+        Q_EMIT progress(m_progress);
+    }
 }

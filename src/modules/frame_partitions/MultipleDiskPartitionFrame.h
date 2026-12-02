@@ -107,7 +107,6 @@ private:
 
     QMap<QString, EDevType> m_deviceType;
 
-    QWidget *m_contentWidget = Q_NULLPTR;
 };
 
 #endif // MULTIPLEDISKPARTITIONFRAME_H

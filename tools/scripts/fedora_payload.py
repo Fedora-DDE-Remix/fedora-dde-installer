@@ -183,7 +183,8 @@ def copy_payload(backend) -> None:
     live_user = backend.config.get("LIVE_USERNAME", "liveuser")
     require(bool(re.fullmatch(r"[a-z_][a-z0-9_-]{0,31}", live_user)), "Invalid Live username.")
     exclusions.append(f"/home/{live_user}/***")
-    command = ["rsync", "-aHAX", "--numeric-ids", "--one-file-system", "--info=progress2", "--no-inc-recursive"]
+    command = ["rsync", "-aHAX", "--numeric-ids", "--one-file-system", "--info=progress2",
+               "--outbuf=N", "--no-inc-recursive"]
     if selinux_disabled(backend.state):
         # Custom xattr rules replace rsync's default namespace filtering.
         # Keep capabilities and ACLs; exclude only SELinux and the default
@@ -191,7 +192,17 @@ def copy_payload(backend) -> None:
         command += ["--filter=-x system.*", "--filter=-x security.selinux"]
     command += [f"--exclude={item}" for item in exclusions]
     command += [str(source) + "/", str(backend.target) + "/"]
-    backend.runner.run(command, capture=False)
+    last_progress = 10
+
+    def report_copy_percent(percent: int) -> None:
+        nonlocal last_progress
+        # Leave 60% for completion of all copies, including the boot files below.
+        progress = 10 + 49 * percent // 100
+        if progress > last_progress:
+            backend.progress(progress)
+            last_progress = progress
+
+    backend.runner.copy_with_progress(command, report_copy_percent)
     # Fedora 45 Anaconda handles FAT and KIWI xattr-sensitive directories
     # separately. Do not strip valid RPM-owned /var or /root contents.
     for relative in ("boot/efi", "boot/grub2", "etc/sysconfig", "usr/lib/grub"):

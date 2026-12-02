@@ -34,7 +34,7 @@ ProgressFrame::ProgressFrame(QWidget *parent):
         if (!m_running)
             return;
         m_progressUpdateWidget->progressWidget()->setValue(value);
-        m_progressUpdateWidget->setProgressStatus(value == 100 ? CommonFunc::getInstallStatus(value) : HooksManager::instance()->getProgressStatus());
+        m_progressUpdateWidget->setProgressStatus(HooksManager::instance()->getProgressStatus());
     });
     connect(HooksManager::instance(), &HooksManager::finished, this, &ProgressFrame::finished);
     connect(HooksManager::instance(), &HooksManager::exitInstall, this, &ProgressFrame::exitInstall);

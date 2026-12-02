@@ -9,7 +9,7 @@
 OptionButton::OptionButton(const int iconOffSet, QWidget *parent):
     DPushButton (parent)
 {
-    setSizePolicy(QSizePolicy::Preferred, QSizePolicy::MinimumExpanding);
+    setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Minimum);
     setDefault(true);
     m_iconLabel = new QLabel(this);
     QHBoxLayout *iconLayout = new QHBoxLayout;
@@ -20,9 +20,9 @@ OptionButton::OptionButton(const int iconOffSet, QWidget *parent):
     m_installTypeLabel->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::MinimumExpanding);
 
     m_introductionLabel = new DTipLabel("", this);
-    m_introductionLabel->setWordWrap(true);
     m_introductionLabel->setAlignment(Qt::AlignLeading);
-    m_introductionLabel->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::MinimumExpanding);
+    m_introductionLabel->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Minimum);
+    m_introductionLabel->setWordWrap(true);
 
     QVBoxLayout *contentLayout = new QVBoxLayout;
     contentLayout->setContentsMargins(0, 0, 0, 0);
@@ -31,8 +31,8 @@ OptionButton::OptionButton(const int iconOffSet, QWidget *parent):
     contentLayout->addWidget(m_installTypeLabel);
     contentLayout->addWidget(m_introductionLabel);
     contentLayout->addStretch();
-    m_contentWidget = new QWidget;
-    m_contentWidget->setLayout(contentLayout);
+    auto *contentWidget = new QWidget;
+    contentWidget->setLayout(contentLayout);
 
     DFontSizeManager::instance()->bind(m_installTypeLabel, DFontSizeManager::T5, QFont::DemiBold);
     DFontSizeManager::instance()->bind(m_introductionLabel, DFontSizeManager::T8);
@@ -46,9 +46,8 @@ OptionButton::OptionButton(const int iconOffSet, QWidget *parent):
     QHBoxLayout *mainLayout = new QHBoxLayout;
     mainLayout->addSpacing(2 * glayoutSpacing + iconOffSet);
     mainLayout->addLayout(iconLayout);
-    mainLayout->addWidget(m_contentWidget);
+    mainLayout->addWidget(contentWidget, 1);
     mainLayout->addSpacing(2 * glayoutSpacing);
-    mainLayout->addStretch();
     mainLayout->addLayout(navLayout);
     mainLayout->addSpacing(glayoutSpacing);
     this->setLayout(mainLayout);
@@ -73,7 +72,6 @@ void OptionButton::setInstallTypeText(const QString &strInstallTypeText, const Q
     if (!strStyleSheet.isEmpty()) {
         m_installTypeLabel->setStyleSheet(strStyleSheet);
     }
-    m_contentWidget->setFixedWidth(this->width() - 150);
 }
 
 void OptionButton::setIntroductionText(const QString &strIntroductionText, const QString &strStyleSheet)
@@ -86,7 +84,6 @@ void OptionButton::setIntroductionText(const QString &strIntroductionText, const
         m_introductionLabel->setStyleSheet(strStyleSheet);
     }
 
-    m_contentWidget->setFixedWidth(this->width() - 150);
 }
 
 void OptionButton::setIcon(const QPixmap &icon)

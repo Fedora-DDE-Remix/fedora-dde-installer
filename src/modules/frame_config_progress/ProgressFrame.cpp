@@ -41,6 +41,7 @@ ProgressFrame::ProgressFrame(QWidget *parent)
     m_secondaryButton = new QPushButton(this);
     m_secondaryButton->setMinimumSize(220, 36);
     auto *actions = new QHBoxLayout;
+    actions->setSpacing(16);
     actions->addStretch();
     actions->addWidget(m_secondaryButton);
     actions->addWidget(m_actionButton);
@@ -61,8 +62,10 @@ ProgressFrame::ProgressFrame(QWidget *parent)
     m_secondaryButton->hide();
 
     connect(HooksManager::instance(), &HooksManager::progress, this, [this](int value) {
-        if (m_running)
+        if (m_running) {
             m_progressWidget->setValue(value);
+            updateTs();
+        }
     });
     connect(HooksManager::instance(), &HooksManager::finished, this, &ProgressFrame::finished);
     connect(HooksManager::instance(), &HooksManager::exitInstall, this, &ProgressFrame::exitInstall);
@@ -100,7 +103,17 @@ void ProgressFrame::updateTs()
         m_secondaryButton->setText(tr("Edit Settings"));
     } else {
         m_titleLabel->setText(tr("Saving your account and system settings"));
-        m_progLabel->setText(tr("Configuring the installed system and finishing the installation. Keep this window open."));
+        const int progress = m_progressWidget->value();
+        if (progress < 30)
+            m_progLabel->setText(tr("Creating and securing your account..."));
+        else if (progress < 58)
+            m_progLabel->setText(tr("Saving language, keyboard and regional settings..."));
+        else if (progress < 82)
+            m_progLabel->setText(tr("Preparing the kernel and bootloader..."));
+        else if (progress < 94)
+            m_progLabel->setText(tr("Finalizing the installed system..."));
+        else
+            m_progLabel->setText(tr("Unmounting the installed system..."));
     }
     m_progressWidget->setFormat(tr("Configuration progress") + " %v%");
 }
@@ -146,10 +159,11 @@ void ProgressFrame::exitInstall(const QString &error)
     m_running = false;
     CommonFunc::installWorkflow().configurationFailed();
     m_error = error.isEmpty() ? tr("See the installation log for details.") : error;
+    m_accountSaved = false;
     QFile stateFile("/run/fedora-dde-installer/state.json");
     if (stateFile.open(QIODevice::ReadOnly)) {
         const QString phase = QJsonDocument::fromJson(stateFile.readAll()).object().value("phase").toString();
-        m_accountSaved = phase == "user-configured" || phase == "finalized";
+        m_accountSaved = phase == "user-configured" || phase == "finalizing" || phase == "finalized";
     }
     m_actionButton->show();
     m_secondaryButton->setVisible(!m_accountSaved);

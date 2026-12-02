@@ -31,7 +31,6 @@ private:
     QLabel *m_installTypeLabel = Q_NULLPTR;
     DTipLabel *m_introductionLabel = Q_NULLPTR;
     QLabel *m_navLabel = Q_NULLPTR;
-    QWidget *m_contentWidget = Q_NULLPTR;
 
 };
 

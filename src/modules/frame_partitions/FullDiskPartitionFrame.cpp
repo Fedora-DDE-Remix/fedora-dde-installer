@@ -32,8 +32,6 @@
 #include <QScrollArea>
 
 DCORE_USE_NAMESPACE
-static const int CENTER_WIDTH = 600;
-
 FullDiskPartitionFrame::FullDiskPartitionFrame(QWidget *parent):PartitionFrameBase (parent)
 {
     // 标题栏
@@ -43,11 +41,12 @@ FullDiskPartitionFrame::FullDiskPartitionFrame(QWidget *parent):PartitionFrameBa
 
     // 安装提示信息
     auto tipLayout = new QHBoxLayout;
-    tipLayout->setAlignment(Qt::AlignCenter);
+    tipLayout->setContentsMargins(24, 0, 24, 0);
     m_tipLabel = new DLabel(this);
     tipLayout->addWidget(m_tipLabel);
     m_tipLabel->setIndent(10);
     m_tipLabel->setAlignment(Qt::AlignCenter);
+    m_tipLabel->setWordWrap(true);
     m_tipLabel->setForegroundRole(DPalette::TextWarning);
 
     m_sizeEditDialog = new SizeEditDialog;
@@ -126,7 +125,6 @@ void FullDiskPartitionFrame::updateTs()
     m_btnExtand->addHelpText(tr("Enable Volume Extension"), m_modeTip_3->text());
     m_btnKeepData->addHelpText(tr("keep user data"), m_modeTip_4->text());
 
-    m_contentWidget->adjustSize();
 }
 
 void FullDiskPartitionFrame::showEvent(QShowEvent *event)
@@ -169,7 +167,7 @@ void FullDiskPartitionFrame::initContent()
     DFrame *diskFrame = new DFrame;
     diskFrame->setLineWidth(0);
     diskFrame->setBackgroundRole(DPalette::ItemBackground);
-    diskFrame->setFixedSize(CENTER_WIDTH, 116);
+    diskFrame->setMinimumHeight(116);
     QHBoxLayout *infoLayout = new QHBoxLayout;
     infoLayout->setContentsMargins(10, 10, 10, 10);
     infoLayout->setSpacing(0);
@@ -209,10 +207,9 @@ void FullDiskPartitionFrame::initContent()
     infoLayout->addLayout(textLayout);
     //size slider
     m_diskSizeSlider = new SizeSliderWidget;
-    m_diskSizeSlider->setFixedSize(CENTER_WIDTH, 30);
+    m_diskSizeSlider->setFixedHeight(30);
     //size info
     QWidget *sizeInfo = new QWidget;
-    sizeInfo->setFixedWidth(CENTER_WIDTH);
     sizeInfo->hide();
     m_diskSizeSlider->hide();
     QHBoxLayout *sizeInfoLayout = new QHBoxLayout;
@@ -297,10 +294,8 @@ void FullDiskPartitionFrame::initContent()
     //
     m_installLabel = new DLabel;
     m_installLabel->setIndent(10);
-    m_installLabel->setFixedWidth(CENTER_WIDTH);
     DFrame *modeFrame = new DFrame;
     modeFrame->setLineWidth(0);
-    modeFrame->setFixedWidth(CENTER_WIDTH);
     modeFrame->setMinimumHeight(60);
     modeFrame->setBackgroundRole(DPalette::ItemBackground);
     QHBoxLayout *modeLayout = new QHBoxLayout;
@@ -315,8 +310,8 @@ void FullDiskPartitionFrame::initContent()
     m_btnKeepData->hide();
     m_btnKeepData->setEnabled(false);
     m_modeGroup = new QButtonGroup;
-    m_btnDefault->setFixedWidth(120);
-    m_btnEncrypt->setFixedWidth(200);
+    m_btnDefault->setMinimumWidth(120);
+    m_btnEncrypt->setMinimumWidth(200);
     m_btnExtand->setFixedWidth(160);
     m_btnKeepData->setFixedWidth(160);
     m_modeGroup->addButton(m_btnDefault, 1);
@@ -330,7 +325,6 @@ void FullDiskPartitionFrame::initContent()
     modeLayout->addWidget(m_btnKeepData, 0, Qt::AlignRight);
     m_modeTip_1 = new DTipLabel;
     m_modeTip_1->setAlignment(Qt::AlignLeft);
-    m_modeTip_1->setFixedWidth(CENTER_WIDTH);
     m_modeTip_1->setMinimumHeight(40);
     m_modeTip_1->setIndent(10);
     m_modeTip_1->setWordWrap(true);
@@ -338,7 +332,6 @@ void FullDiskPartitionFrame::initContent()
 
     m_modeTip_2 = new DTipLabel;
     m_modeTip_2->setAlignment(Qt::AlignLeft);
-    m_modeTip_2->setFixedWidth(CENTER_WIDTH);
     m_modeTip_2->setMinimumHeight(40);
     m_modeTip_2->setIndent(10);
     m_modeTip_2->setWordWrap(true);
@@ -346,7 +339,6 @@ void FullDiskPartitionFrame::initContent()
 
     m_modeTip_3 = new DTipLabel;
     m_modeTip_3->setAlignment(Qt::AlignLeft);
-    m_modeTip_3->setFixedWidth(CENTER_WIDTH);
     m_modeTip_3->setMinimumHeight(40);
     m_modeTip_3->setIndent(10);
     m_modeTip_3->setWordWrap(true);
@@ -354,7 +346,6 @@ void FullDiskPartitionFrame::initContent()
 
     m_modeTip_4 = new DTipLabel;
     m_modeTip_4->setAlignment(Qt::AlignLeft);
-    m_modeTip_4->setFixedWidth(CENTER_WIDTH);
     m_modeTip_4->setMinimumHeight(40);
     m_modeTip_4->setIndent(10);
     m_modeTip_4->setWordWrap(true);
@@ -362,40 +353,32 @@ void FullDiskPartitionFrame::initContent()
 
     m_modeTip_5 = new DTipLabel;
     m_modeTip_5->setAlignment(Qt::AlignLeft);
-    m_modeTip_5->setFixedWidth(CENTER_WIDTH);
     m_modeTip_5->setMinimumHeight(40);
     m_modeTip_5->setIndent(10);
     m_modeTip_5->setWordWrap(true);
     m_modeTip_5->setVisible(false);
 
-    QVBoxLayout *subContent = new QVBoxLayout;
-        subContent->setContentsMargins(0, 0, 0, 0);
-        subContent->setSpacing(0);
-
-    subContent->addWidget(diskFrame, 0, Qt::AlignHCenter);
-    subContent->addSpacing(40);
-    subContent->addWidget(m_diskSizeSlider, 0, Qt::AlignHCenter);
-    subContent->addSpacing(15);
-    subContent->addWidget(sizeInfo, 0, Qt::AlignHCenter);
-    subContent->addSpacing(40);
-    subContent->addWidget(m_installLabel, 0, Qt::AlignHCenter);
-    subContent->addSpacing(10);
-    subContent->addWidget(modeFrame, 0, Qt::AlignHCenter);
-    subContent->addSpacing(10);
-    subContent->addWidget(m_modeTip_1, 0, Qt::AlignHCenter);
-    subContent->addWidget(m_modeTip_2, 0, Qt::AlignHCenter);
-    subContent->addWidget(m_modeTip_3, 0, Qt::AlignHCenter);
-    subContent->addWidget(m_modeTip_4, 0, Qt::AlignHCenter);
-    subContent->addWidget(m_modeTip_5, 0, Qt::AlignHCenter);
+    auto *content = new QWidget;
+    auto *subContent = new QVBoxLayout(content);
+    subContent->setContentsMargins(24, 0, 24, 0);
+    subContent->setSpacing(12);
+    subContent->addWidget(diskFrame);
+    subContent->addWidget(m_diskSizeSlider);
+    subContent->addWidget(sizeInfo);
+    subContent->addWidget(m_installLabel);
+    subContent->addWidget(modeFrame);
+    subContent->addWidget(m_modeTip_1);
+    subContent->addWidget(m_modeTip_2);
+    subContent->addWidget(m_modeTip_3);
+    subContent->addWidget(m_modeTip_4);
+    subContent->addWidget(m_modeTip_5);
     subContent->addStretch();
 
     QScrollArea *scrollArea = new QScrollArea;
     scrollArea->setFrameShape(QFrame::NoFrame);
-    scrollArea->setFixedWidth(CENTER_WIDTH + 20);
-    m_contentWidget = new QWidget;
-    m_contentWidget->setLayout(subContent);
-    scrollArea->setWidget(m_contentWidget);
-    m_mainlayout->addWidget(scrollArea, 0, Qt::AlignHCenter);
+    scrollArea->setWidgetResizable(true);
+    scrollArea->setWidget(content);
+    m_mainlayout->addWidget(scrollArea, 1);
 }
 
 void FullDiskPartitionFrame::initConnection()
@@ -404,7 +387,6 @@ void FullDiskPartitionFrame::initConnection()
         m_modeTip_1->setVisible(!encrypted);
         m_modeTip_2->setVisible(encrypted);
         EncryptionSecret::clear();
-        m_contentWidget->adjustSize();
     });
 }
 

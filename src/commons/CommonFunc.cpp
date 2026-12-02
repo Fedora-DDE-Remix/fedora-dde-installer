@@ -82,7 +82,7 @@ QString CommonFunc::getInstallStatus(int progress)
     if (progress >= 85)
         return QObject::tr("Finishing system configuration...");
     if (progress >= 60)
-        return QObject::tr("Installing the bootloader and system settings...");
+        return QObject::tr("Configuring the installed system...");
     if (progress >= 10)
         return QObject::tr("Copying system files...");
     if (progress >= 1)
